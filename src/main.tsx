@@ -75,8 +75,43 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
   }
 }
 
-createRoot(document.getElementById('root')!).render(
-  <RootErrorBoundary>
-    <App />
-  </RootErrorBoundary>
-);
+const rootElement = document.getElementById('root');
+
+const renderBootFallback = (message: string) => {
+  if (!rootElement || rootElement.childElementCount > 0) return;
+  const wrapper = document.createElement('div');
+  wrapper.style.cssText = 'min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#f8fafc;color:#0f172a;font-family:system-ui,sans-serif;';
+  const card = document.createElement('div');
+  card.style.cssText = 'max-width:440px;width:100%;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:24px;text-align:center;';
+  const title = document.createElement('h1');
+  title.style.cssText = 'font-size:18px;font-weight:700;margin:0 0 8px;';
+  title.textContent = 'EyeClinic failed to load';
+  const desc = document.createElement('p');
+  desc.style.cssText = 'font-size:13px;color:#475569;margin:0 0 16px;word-break:break-word;';
+  desc.textContent = message;
+  const btn = document.createElement('button');
+  btn.style.cssText = 'padding:8px 16px;border-radius:6px;border:none;background:#0f766e;color:#fff;font-size:13px;font-weight:600;cursor:pointer;';
+  btn.textContent = 'Reload Page';
+  btn.onclick = () => window.location.reload();
+  card.append(title, desc, btn);
+  wrapper.append(card);
+  rootElement.append(wrapper);
+};
+
+window.addEventListener('error', event => {
+  if (rootElement && rootElement.childElementCount === 0) {
+    renderBootFallback(event.message || 'Unexpected startup error.');
+  }
+});
+
+if (rootElement) {
+  try {
+    createRoot(rootElement).render(
+      <RootErrorBoundary>
+        <App />
+      </RootErrorBoundary>
+    );
+  } catch (err) {
+    renderBootFallback(err instanceof Error ? err.message : String(err));
+  }
+}

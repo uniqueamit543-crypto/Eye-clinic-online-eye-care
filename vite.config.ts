@@ -8,7 +8,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig(({ command }) => {
   return {
-    base: command === 'serve' ? '/' : './',
+    base: command === 'serve' ? '/' : (process.env.VITE_BASE_PATH || './'),
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
