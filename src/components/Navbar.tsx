@@ -1,22 +1,27 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
 import {
-  Eye,
+  LayoutDashboard,
   Calendar,
   ShoppingBag,
-  Heart,
-  UserCheck,
+  FileText,
   Stethoscope,
   ShieldCheck,
+  Heart,
+  LogIn,
+  LogOut,
   Menu,
   X,
-  User as UserIcon,
-  LogIn,
-  LogOut
+  Plus
 } from 'lucide-react';
 import { Role } from '../types';
 
-export const Navbar: React.FC = () => {
+interface DashboardShellProps {
+  children: React.ReactNode;
+  footer: React.ReactNode;
+}
+
+export const DashboardShell: React.FC<DashboardShellProps> = ({ children, footer }) => {
   const {
     currentRole,
     switchRole,
@@ -30,387 +35,276 @@ export const Navbar: React.FC = () => {
     signOutUser
   } = useApp();
 
-  const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
 
-  const roles: { id: Role; label: string; icon: React.ReactNode; badge: string; color: string }[] = [
+  const viewTitles: Record<string, string> = {
+    home: 'Clinic Overview',
+    appointments: 'Appointments & Schedule',
+    catalogue: 'Optical Eyewear Store',
+    'patient-portal': 'Patient Records & Prescriptions',
+    'doctor-portal': 'Doctor Consultation Queue',
+    'admin-panel': 'Clinic Administration'
+  };
+
+  const navItems: {
+    id: 'home' | 'appointments' | 'catalogue' | 'patient-portal' | 'doctor-portal' | 'admin-panel';
+    label: string;
+    icon: React.ReactNode;
+    visible: boolean;
+  }[] = [
     {
-      id: 'patient',
-      label: 'Patient',
-      icon: <UserCheck className="w-4 h-4" />,
-      badge: 'Aditya (Patient)',
-      color: 'bg-emerald-600 text-white'
+      id: 'home',
+      label: 'Overview',
+      icon: <LayoutDashboard className="w-4 h-4" />,
+      visible: true
     },
     {
-      id: 'doctor',
-      label: 'Doctor',
+      id: 'appointments',
+      label: 'Appointments',
+      icon: <Calendar className="w-4 h-4" />,
+      visible: true
+    },
+    {
+      id: 'catalogue',
+      label: 'Eyewear Store',
+      icon: <ShoppingBag className="w-4 h-4" />,
+      visible: true
+    },
+    {
+      id: 'patient-portal',
+      label: 'My Records',
+      icon: <FileText className="w-4 h-4" />,
+      visible: currentRole === 'patient'
+    },
+    {
+      id: 'doctor-portal',
+      label: 'Doctor Queue',
       icon: <Stethoscope className="w-4 h-4" />,
-      badge: 'Dr. Abishek Raut',
-      color: 'bg-sky-600 text-white'
+      visible: currentRole === 'doctor'
     },
     {
-      id: 'admin',
-      label: 'Admin',
+      id: 'admin-panel',
+      label: 'Operations',
       icon: <ShieldCheck className="w-4 h-4" />,
-      badge: 'Ops Admin',
-      color: 'bg-indigo-600 text-white'
+      visible: currentRole === 'admin'
     }
   ];
 
-  return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
+  const roles: { id: Role; label: string }[] = [
+    { id: 'patient', label: 'Patient' },
+    { id: 'doctor', label: 'Doctor' },
+    { id: 'admin', label: 'Admin' }
+  ];
 
-      {/* Main Navbar */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-18">
-          {/* Logo */}
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setActiveView('home')}
-              className="flex items-center gap-2.5 text-left group cursor-pointer"
-            >
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-teal-600 to-cyan-500 flex items-center justify-center text-white shadow-md shadow-teal-500/20 group-hover:scale-105 transition-transform duration-200">
-                <Eye className="w-6 h-6 stroke-[2.2]" />
-              </div>
-              <div>
-                <span className="text-xl font-bold tracking-tight text-slate-900 font-heading">
-                  Eye<span className="text-teal-600">Clinic</span>
-                </span>
-                <p className="text-[11px] text-slate-500 leading-none">Online Eye Care & Optical Store</p>
-              </div>
-            </button>
-          </div>
+  const handleNavClick = (id: typeof navItems[number]['id']) => {
+    setActiveView(id);
+    setMobileNavOpen(false);
+  };
 
-          {/* Desktop Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-1 text-sm font-medium text-slate-700">
-            <button
-              onClick={() => setActiveView('home')}
-              className={`px-3 py-2 rounded-lg transition cursor-pointer ${
-                activeView === 'home'
-                  ? 'text-teal-700 bg-teal-50/80 font-semibold'
-                  : 'hover:text-teal-600 hover:bg-slate-50'
-              }`}
-            >
-              Home
-            </button>
-
-            <button
-              onClick={() => setActiveView('appointments')}
-              className={`px-3 py-2 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
-                activeView === 'appointments'
-                  ? 'text-teal-700 bg-teal-50/80 font-semibold'
-                  : 'hover:text-teal-600 hover:bg-slate-50'
-              }`}
-            >
-              <Calendar className="w-4 h-4 text-teal-600" />
-              Book Eye Test
-            </button>
-
-            <button
-              onClick={() => setActiveView('catalogue')}
-              className={`px-3 py-2 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
-                activeView === 'catalogue'
-                  ? 'text-teal-700 bg-teal-50/80 font-semibold'
-                  : 'hover:text-teal-600 hover:bg-slate-50'
-              }`}
-            >
-              <ShoppingBag className="w-4 h-4 text-teal-600" />
-              Eyewear Catalogue
-            </button>
-
-            {/* Role Dedicated Views */}
-            {currentRole === 'patient' && (
-              <button
-                onClick={() => setActiveView('patient-portal')}
-                className={`px-3 py-2 rounded-lg transition cursor-pointer ${
-                  activeView === 'patient-portal'
-                    ? 'text-teal-700 bg-teal-50/80 font-semibold'
-                    : 'hover:text-teal-600 hover:bg-slate-50'
-                }`}
-              >
-                My Eye Health & Orders
-              </button>
-            )}
-
-            {currentRole === 'doctor' && (
-              <button
-                onClick={() => setActiveView('doctor-portal')}
-                className={`px-3 py-2 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
-                  activeView === 'doctor-portal'
-                    ? 'text-sky-700 bg-sky-50 font-semibold'
-                    : 'text-sky-600 hover:text-sky-700 hover:bg-sky-50/60'
-                }`}
-              >
-                <Stethoscope className="w-4 h-4" />
-                Doctor Console
-              </button>
-            )}
-
-            {currentRole === 'admin' && (
-              <button
-                onClick={() => setActiveView('admin-panel')}
-                className={`px-3 py-2 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
-                  activeView === 'admin-panel'
-                    ? 'text-indigo-700 bg-indigo-50 font-semibold'
-                    : 'text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50/60'
-                }`}
-              >
-                <ShieldCheck className="w-4 h-4" />
-                Admin Dashboard
-              </button>
-            )}
-          </nav>
-
-          {/* Right Actions: Role Switcher Pill + Cart + Book CTA */}
-          <div className="flex items-center gap-2.5">
-
-            {/* Quick Interactive Role Switcher */}
-            <div className="hidden sm:flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200 text-xs">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-2">Role:</span>
-              {roles.map(r => {
-                const isActive = currentRole === r.id;
-                return (
-                  <button
-                    key={r.id}
-                    onClick={() => switchRole(r.id)}
-                    title={`Switch to ${r.label} View`}
-                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-medium transition cursor-pointer ${
-                      isActive
-                        ? `${r.color} shadow-xs font-semibold`
-                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
-                    }`}
-                  >
-                    {r.icon}
-                    <span>{r.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Wishlist Button */}
-            <button
-              onClick={() => setActiveView('catalogue')}
-              title="Saved Eyewear"
-              className="relative p-2 rounded-xl text-slate-600 hover:text-rose-600 hover:bg-slate-100 transition cursor-pointer"
-            >
-              <Heart className={`w-5 h-5 ${wishlist.length > 0 ? 'fill-rose-500 text-rose-500' : ''}`} />
-              {wishlist.length > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
-                  {wishlist.length}
-                </span>
-              )}
-            </button>
-
-            {/* Cart Trigger */}
-            <button
-              onClick={() => setActiveModal('cart-drawer')}
-              className="relative p-2 rounded-xl text-slate-700 hover:text-teal-700 hover:bg-teal-50/80 transition cursor-pointer"
-              title="View Cart"
-            >
-              <ShoppingBag className="w-5 h-5 text-slate-700" />
-              {cartTotal.itemCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-teal-600 text-white text-[11px] font-bold flex items-center justify-center shadow-xs">
-                  {cartTotal.itemCount}
-                </span>
-              )}
-            </button>
-
-            {/* User Auth / Profile Pill */}
-            {isAuthenticated ? (
-              <div className="flex items-center gap-1 bg-teal-50 border border-teal-200/80 rounded-xl px-2 py-1 text-xs">
-                <button
-                  onClick={() => {
-                    switchRole('patient');
-                    setActiveView('patient-portal');
-                  }}
-                  className="flex items-center gap-1.5 font-medium text-teal-900 hover:text-teal-950 px-1 py-0.5 rounded cursor-pointer"
-                  title="View My Profile & Records"
-                >
-                  <div className="w-6 h-6 rounded-full bg-teal-600 text-white flex items-center justify-center font-bold text-[11px]">
-                    {(currentUser?.name || 'U').charAt(0).toUpperCase()}
-                  </div>
-                  <span className="hidden xl:inline max-w-[100px] truncate font-semibold">{currentUser?.name || 'Account'}</span>
-                </button>
-                <button
-                  onClick={() => signOutUser()}
-                  className="p-1 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                  title="Sign Out"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ) : (
-              <button
-                onClick={() => setActiveModal('user-auth')}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 hover:border-teal-500 hover:bg-teal-50/50 text-slate-700 hover:text-teal-700 font-semibold text-xs transition cursor-pointer"
-              >
-                <LogIn className="w-3.5 h-3.5 text-teal-600" />
-                <span>Sign In</span>
-              </button>
-            )}
-
-            {/* Quick Appointment CTA Button */}
-            <button
-              onClick={() => setActiveModal('book-appointment')}
-              className="hidden md:inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 text-white font-medium text-sm shadow-md shadow-teal-600/20 transition cursor-pointer"
-            >
-              <Calendar className="w-4 h-4" />
-              <span>Book Appointment</span>
-            </button>
-
-            {/* Mobile menu button */}
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100 cursor-pointer"
-            >
-              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-            </button>
-          </div>
+  const SidebarContent = () => (
+    <div className="flex flex-col h-full justify-between bg-white">
+      {/* Top Brand & Nav */}
+      <div>
+        <div className="h-14 px-5 flex items-center justify-between border-b border-slate-200">
+          <button
+            onClick={() => handleNavClick('home')}
+            className="text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            EyeClinic
+          </button>
+          <button
+            onClick={() => setMobileNavOpen(false)}
+            className="lg:hidden p-1.5 text-slate-500 hover:text-slate-800 rounded-md cursor-pointer"
+            aria-label="Close navigation"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
 
-        {/* Mobile dropdown menu */}
-        {mobileMenuOpen && (
-          <div className="lg:hidden py-4 border-t border-slate-200 space-y-3 animate-in fade-in slide-in-from-top-2">
-            {/* Mobile Role Switcher */}
-            <div className="bg-slate-100 p-2 rounded-xl space-y-1">
-              <p className="text-xs font-semibold text-slate-500 uppercase px-2 mb-1">Switch Perspective:</p>
-              <div className="grid grid-cols-3 gap-1">
-                {roles.map(r => (
-                  <button
-                    key={r.id}
-                    onClick={() => {
-                      switchRole(r.id);
-                      setMobileMenuOpen(false);
-                    }}
-                    className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-medium cursor-pointer ${
-                      currentRole === r.id ? `${r.color} font-bold shadow-xs` : 'bg-white text-slate-700'
-                    }`}
-                  >
-                    {r.icon}
-                    <span>{r.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-1 text-sm font-medium">
-              <button
-                onClick={() => {
-                  setActiveView('home');
-                  setMobileMenuOpen(false);
-                }}
-                className="text-left px-3 py-2 rounded-lg hover:bg-slate-100 text-slate-800"
-              >
-                Home
-              </button>
-              <button
-                onClick={() => {
-                  setActiveView('appointments');
-                  setMobileMenuOpen(false);
-                }}
-                className="text-left px-3 py-2 rounded-lg hover:bg-slate-100 text-slate-800 flex items-center gap-2"
-              >
-                <Calendar className="w-4 h-4 text-teal-600" />
-                Book Eye Test & Slot Matrix
-              </button>
-              <button
-                onClick={() => {
-                  setActiveView('catalogue');
-                  setMobileMenuOpen(false);
-                }}
-                className="text-left px-3 py-2 rounded-lg hover:bg-slate-100 text-slate-800 flex items-center gap-2"
-              >
-                <ShoppingBag className="w-4 h-4 text-teal-600" />
-                Eyewear Catalogue (Men/Women/Kids)
-              </button>
-
-              {currentRole === 'patient' && (
+        <nav className="p-3 space-y-0.5" aria-label="Primary">
+          {navItems
+            .filter(item => item.visible)
+            .map(item => {
+              const isActive = activeView === item.id;
+              return (
                 <button
-                  onClick={() => {
-                    setActiveView('patient-portal');
-                    setMobileMenuOpen(false);
-                  }}
-                  className="text-left px-3 py-2 rounded-lg bg-teal-50 text-teal-800 font-semibold"
+                  key={item.id}
+                  onClick={() => handleNavClick(item.id)}
+                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    isActive
+                      ? 'bg-slate-100 text-slate-900 font-semibold'
+                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium'
+                  }`}
                 >
-                  My Eye Health & Digital Prescriptions
+                  <span className={isActive ? 'text-teal-700' : 'text-slate-400'}>
+                    {item.icon}
+                  </span>
+                  <span>{item.label}</span>
                 </button>
-              )}
+              );
+            })}
+        </nav>
 
-              {currentRole === 'doctor' && (
+        {/* Perspective Switcher */}
+        <div className="px-4 pt-4 mt-2 border-t border-slate-100">
+          <p className="text-[11px] font-medium text-slate-500 mb-2">Workspace View</p>
+          <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-md">
+            {roles.map(r => {
+              const active = currentRole === r.id;
+              return (
                 <button
+                  key={r.id}
                   onClick={() => {
-                    setActiveView('doctor-portal');
-                    setMobileMenuOpen(false);
+                    switchRole(r.id);
+                    setMobileNavOpen(false);
                   }}
-                  className="text-left px-3 py-2 rounded-lg bg-sky-50 text-sky-800 font-semibold"
+                  className={`py-1.5 px-2 text-xs font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
+                    active
+                      ? 'bg-white text-slate-900 shadow-xs font-semibold'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
                 >
-                  Doctor Consultation Console
+                  {r.label}
                 </button>
-              )}
+              );
+            })}
+          </div>
+        </div>
+      </div>
 
-              {currentRole === 'admin' && (
-                <button
-                  onClick={() => {
-                    setActiveView('admin-panel');
-                    setMobileMenuOpen(false);
-                  }}
-                  className="text-left px-3 py-2 rounded-lg bg-indigo-50 text-indigo-800 font-semibold"
-                >
-                  Admin Operations & Stock Control
-                </button>
-              )}
-            </div>
-
+      {/* Bottom User Account & Clinic Info */}
+      <div className="p-3 border-t border-slate-200 space-y-3">
+        {isAuthenticated ? (
+          <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-md bg-slate-50 border border-slate-200/80">
             <button
               onClick={() => {
-                setActiveModal('book-appointment');
-                setMobileMenuOpen(false);
+                switchRole('patient');
+                handleNavClick('patient-portal');
               }}
-              className="w-full py-2.5 rounded-xl bg-teal-600 text-white font-medium text-center shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+              className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
             >
-              <Calendar className="w-4 h-4" />
-              Book Appointment Now
+              <div className="w-7 h-7 rounded-md bg-teal-700 text-white flex items-center justify-center text-xs font-semibold shrink-0">
+                {(currentUser?.name || 'U').charAt(0).toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-slate-900 truncate">{currentUser?.name}</p>
+                <p className="text-[11px] text-slate-500 truncate">{currentUser?.email}</p>
+              </div>
             </button>
+            <button
+              onClick={() => signOutUser()}
+              className="p-1.5 text-slate-400 hover:text-rose-600 rounded transition-colors shrink-0 cursor-pointer"
+              title="Sign Out"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={() => {
+              setActiveModal('user-auth');
+              setMobileNavOpen(false);
+            }}
+            className="w-full py-2 px-3 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+          >
+            <LogIn className="w-3.5 h-3.5 text-slate-500" />
+            <span>Sign In / Register</span>
+          </button>
+        )}
 
-            {/* Mobile Account Access */}
-            <div className="pt-2 border-t border-slate-200">
-              {isAuthenticated ? (
-                <div className="flex items-center justify-between p-2.5 bg-teal-50 rounded-xl border border-teal-200">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-full bg-teal-600 text-white flex items-center justify-center font-bold text-xs">
-                      {(currentUser?.name || 'U').charAt(0).toUpperCase()}
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold text-slate-900">{currentUser?.name}</p>
-                      <p className="text-[11px] text-slate-500">{currentUser?.email}</p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => {
-                      signOutUser();
-                      setMobileMenuOpen(false);
-                    }}
-                    className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer"
-                  >
-                    <LogOut className="w-3.5 h-3.5" />
-                    <span>Sign Out</span>
-                  </button>
-                </div>
-              ) : (
-                <button
-                  onClick={() => {
-                    setActiveModal('user-auth');
-                    setMobileMenuOpen(false);
-                  }}
-                  className="w-full py-2.5 rounded-xl border border-teal-600 bg-teal-50/70 hover:bg-teal-100 text-teal-800 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer"
-                >
-                  <LogIn className="w-4 h-4 text-teal-600" />
-                  <span>Sign In / Create Account</span>
-                </button>
-              )}
+        <div className="px-2 text-[11px] text-slate-500 leading-relaxed">
+          Noida Sector 29 · 9540295833
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen flex bg-slate-50 text-slate-900">
+      {/* Desktop Left Sidebar */}
+      <aside className="hidden lg:block w-60 shrink-0 border-r border-slate-200 bg-white sticky top-0 h-screen">
+        <SidebarContent />
+      </aside>
+
+      {/* Mobile Slide-Over Sidebar */}
+      {mobileNavOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-slate-900/40"
+            onClick={() => setMobileNavOpen(false)}
+          />
+          <aside className="relative w-64 max-w-[80vw] h-full border-r border-slate-200 bg-white z-10">
+            <SidebarContent />
+          </aside>
+        </div>
+      )}
+
+      {/* Right Main Workspace */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Compact Top Bar */}
+        <header className="sticky top-0 z-30 h-14 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              onClick={() => setMobileNavOpen(true)}
+              className="lg:hidden p-1.5 -ml-1.5 rounded-md text-slate-600 hover:bg-slate-100 cursor-pointer"
+              aria-label="Open menu"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <div className="flex items-center gap-2 text-sm min-w-0">
+              <span className="text-slate-400 hidden sm:inline">EyeClinic</span>
+              <span className="text-slate-300 hidden sm:inline">/</span>
+              <span className="font-semibold text-slate-900 truncate">
+                {viewTitles[activeView] || 'Dashboard'}
+              </span>
             </div>
           </div>
-        )}
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            {wishlist.length > 0 && (
+              <button
+                onClick={() => setActiveView('catalogue')}
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                title="Saved Frames"
+              >
+                <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500" />
+                <span className="tabular-nums">{wishlist.length}</span>
+              </button>
+            )}
+
+            <button
+              onClick={() => setActiveModal('cart-drawer')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <ShoppingBag className="w-3.5 h-3.5 text-slate-500" />
+              <span>Cart</span>
+              {cartTotal.itemCount > 0 && (
+                <span className="font-mono font-semibold text-teal-700 tabular-nums">
+                  ({cartTotal.itemCount})
+                </span>
+              )}
+            </button>
+
+            <button
+              onClick={() => setActiveModal('book-appointment')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Book Appointment</span>
+            </button>
+          </div>
+        </header>
+
+        {/* Main Content Viewport */}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1280px] w-full mx-auto">
+          {children}
+        </main>
+
+        {footer}
       </div>
-    </header>
+    </div>
   );
 };
+
+// Keep Navbar export alias for safety if referenced elsewhere
+export const Navbar = DashboardShell;

@@ -197,9 +197,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [activeView, setActiveView] = useState<'home' | 'catalogue' | 'appointments' | 'doctor-portal' | 'admin-panel' | 'patient-portal'>('home');
 
   // Core collections initialized with persistence support (v7 versioning)
-  const [doctors, setDoctors] = useState<Doctor[]>(() => 
-    safeGetStorage('eyeclinic_doctors_v7', INITIAL_DOCTORS)
-  );
+  const [doctors, setDoctors] = useState<Doctor[]>(() => {
+    const saved = safeGetStorage('eyeclinic_doctors_v7', INITIAL_DOCTORS);
+    return saved.map(d =>
+      d.id === 'doc-4' && d.name === 'Dr. Arvind Singh' ? { ...d, name: 'Dr. Jairaj Shah' } : d
+    );
+  });
 
   const [slots, setSlots] = useState<TimeSlot[]>(() => 
     safeGetStorage('eyeclinic_slots_v7', INITIAL_SLOTS)

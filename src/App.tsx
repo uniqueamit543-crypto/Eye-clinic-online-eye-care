@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { AppProvider, useApp } from './context/AppContext';
-import { Navbar } from './components/Navbar';
+import { DashboardShell } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { HomeView } from './components/home/HomeView';
 import { AppointmentSection } from './components/appointments/AppointmentSection';
@@ -29,19 +29,15 @@ const AppContent: React.FC = () => {
   const { activeView } = useApp();
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-      <Navbar />
-
-      <main className="flex-1">
+    <>
+      <DashboardShell footer={<Footer />}>
         {activeView === 'home' && <HomeView />}
         {activeView === 'appointments' && <AppointmentSection />}
         {activeView === 'catalogue' && <ProductCatalog />}
         {activeView === 'patient-portal' && <PatientDashboard />}
         {activeView === 'doctor-portal' && <DoctorDashboard />}
         {activeView === 'admin-panel' && <AdminDashboard />}
-      </main>
-
-      <Footer />
+      </DashboardShell>
 
       {/* Global Modals & Drawers */}
       <BookAppointmentModal />
@@ -53,7 +49,7 @@ const AppContent: React.FC = () => {
       <VirtualTryOnModal />
       <AIFrameRecommendationModal />
       <Toast />
-    </div>
+    </>
   );
 };
 

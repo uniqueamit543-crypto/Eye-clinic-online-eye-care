@@ -1,4 +1,8 @@
 import { Doctor, Product, TimeSlot, Appointment, Prescription, PatientReview, Order, UserAccount } from '../types';
+import eyewearTitaniumImg from '../assets/images/eyewear_titanium_rect_1794591464271.jpg';
+import eyewearCatEyeImg from '../assets/images/eyewear_tortoise_cateye_1794591465130.jpg';
+import eyewearRoundImg from '../assets/images/eyewear_round_wire_1794591466047.jpg';
+import eyewearWayfarerImg from '../assets/images/eyewear_wayfarer_sun_1794591465561.jpg';
 
 export const INITIAL_ACCOUNTS: UserAccount[] = [
   {
@@ -71,10 +75,10 @@ export const INITIAL_ACCOUNTS: UserAccount[] = [
   },
   {
     id: 'doc-4',
-    loginId: 'doc_arvind',
+    loginId: 'doc_jairaj',
     password: 'doctor123',
-    name: 'Dr. Arvind Singh',
-    email: 'arvind.singh@eyeclinic.org',
+    name: 'Dr. Jairaj Shah',
+    email: 'jairaj.shah@eyeclinic.org',
     phone: '+91 98440 98765',
     role: 'doctor',
     doctorSpecialty: 'Computer Vision Syndrome & Dry Eye Care',
@@ -104,7 +108,7 @@ export const INITIAL_DOCTORS: Doctor[] = [
     experienceYears: 14,
     room: 'Room 102 (OPD Wing A)',
     shift: 'Morning',
-    image: 'https://images.unsplash.com/photo-1594824813575-f860538a7c28?auto=format&fit=crop&w=600&q=80',
+    image: '',
     rating: 4.9,
     availableDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
     bio: 'Specialist in comprehensive eye examinations, corneal topography, digital refraction, and refractive surgery consultations.'
@@ -117,7 +121,7 @@ export const INITIAL_DOCTORS: Doctor[] = [
     experienceYears: 9,
     room: 'Room 105 (Vision Therapy Wing)',
     shift: 'Afternoon',
-    image: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=600&q=80',
+    image: '',
     rating: 4.8,
     availableDays: ['Monday', 'Tuesday', 'Wednesday', 'Friday', 'Saturday'],
     bio: 'Lead optometrist focusing on binocular vision anomalies, orthokeratology, and advanced progressive lens dispensing.'
@@ -130,20 +134,20 @@ export const INITIAL_DOCTORS: Doctor[] = [
     experienceYears: 11,
     room: 'Room 201 (Diagnostic Wing)',
     shift: 'Evening',
-    image: 'https://images.unsplash.com/photo-1651008376811-b90baee60c1f?auto=format&fit=crop&w=600&q=80',
+    image: '',
     rating: 4.9,
     availableDays: ['Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Sunday'],
     bio: 'Specialized in pediatric amblyopia management, tonometry, visual field analysis, and non-invasive ocular health screenings.'
   },
   {
     id: 'doc-4',
-    name: 'Dr. Arvind Singh',
+    name: 'Dr. Jairaj Shah',
     degree: 'B.Optom, Fellow in Low Vision Care',
     specialty: 'Computer Vision Syndrome & Dry Eye Care',
     experienceYears: 7,
     room: 'Room 104 (Wellness Lab)',
     shift: 'Evening',
-    image: 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=600&q=80',
+    image: '',
     rating: 4.7,
     availableDays: ['Monday', 'Wednesday', 'Thursday', 'Saturday', 'Sunday'],
     bio: 'Expert in ergonomic visual assessments, blue-light filtering diagnostics, and dry eye meibomian gland evaluation.'
@@ -183,11 +187,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviewCount: 128,
     inStock: true,
     stockCount: 18,
-    image: 'https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=700&q=80',
-    galleryImages: [
-      'https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=700&q=80',
-      'https://images.unsplash.com/photo-1591076482161-42ce6da69f68?auto=format&fit=crop&w=700&q=80'
-    ],
+    image: eyewearTitaniumImg,
+    galleryImages: [eyewearTitaniumImg, eyewearRoundImg],
     description: 'Featherlight 9.2g titanium alloy spectacles designed for long work hours and screen usage with hypoallergenic silicone nose pads.',
     features: ['Ultra-Lightweight 9.2g', 'Anti-Corrosion Finish', 'Memory Metal Temples', 'Supports High-Index Lenses'],
     isBestSeller: true,
@@ -209,10 +210,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviewCount: 94,
     inStock: true,
     stockCount: 12,
-    image: 'https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=700&q=80',
-    galleryImages: [
-      'https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=700&q=80'
-    ],
+    image: eyewearCatEyeImg,
+    galleryImages: [eyewearCatEyeImg],
     description: 'Elegant winged silhouette handcrafted from glossy tortoise bio-acetate with custom 5-barrel German hinges for effortless elegance.',
     features: ['Handcrafted Acetate', 'Ergonomic Bridge', 'High Gloss Tortoise Hue', 'Prescription Compatible'],
     isNewArrival: true,
@@ -234,10 +233,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviewCount: 165,
     inStock: true,
     stockCount: 25,
-    image: 'https://images.unsplash.com/photo-1574258495973-f010dfbb5371?auto=format&fit=crop&w=700&q=80',
-    galleryImages: [
-      'https://images.unsplash.com/photo-1574258495973-f010dfbb5371?auto=format&fit=crop&w=700&q=80'
-    ],
+    image: eyewearRoundImg,
+    galleryImages: [eyewearRoundImg],
     description: 'Virtually indestructible, 180° twistable frame designed specifically for active children aged 5-12. Features wrap-around silicone ear grips.',
     features: ['180-Degree Flex Bend', 'Zero Screw Hinges', 'Skin-Safe Non-Toxic Material', 'Comfort Head Strap Included'],
     isBestSeller: true,
@@ -259,10 +256,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviewCount: 310,
     inStock: true,
     stockCount: 14,
-    image: 'https://images.unsplash.com/photo-1508296695146-257a814070b4?auto=format&fit=crop&w=700&q=80',
-    galleryImages: [
-      'https://images.unsplash.com/photo-1508296695146-257a814070b4?auto=format&fit=crop&w=700&q=80'
-    ],
+    image: eyewearWayfarerImg,
+    galleryImages: [eyewearWayfarerImg],
     description: 'The iconic vintage square silhouette engineered for both prescription clear lenses and polarized sun lenses with metal rivets.',
     features: ['Iconic Vintage Styling', 'Wire Core Temples', 'UV400 Certified Option', 'Hand-Polished Finish'],
     isBestSeller: true,
@@ -284,10 +279,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviewCount: 88,
     inStock: true,
     stockCount: 20,
-    image: 'https://images.unsplash.com/photo-1591076482161-42ce6da69f68?auto=format&fit=crop&w=700&q=80',
-    galleryImages: [
-      'https://images.unsplash.com/photo-1591076482161-42ce6da69f68?auto=format&fit=crop&w=700&q=80'
-    ],
+    image: eyewearRoundImg,
+    galleryImages: [eyewearRoundImg],
     description: 'Chic circular wire rims with delicate filigree bridge engraving and lustrous warm rose-gold electroplating.',
     features: ['Slim Rim Profile', 'Featherweight Comfort', 'Adjustable Clear Pads', 'Blue-Cut Compatible'],
     prescriptionReady: true,
@@ -308,10 +301,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviewCount: 142,
     inStock: true,
     stockCount: 16,
-    image: 'https://images.unsplash.com/photo-1473496169904-658ba7c44d8a?auto=format&fit=crop&w=700&q=80',
-    galleryImages: [
-      'https://images.unsplash.com/photo-1473496169904-658ba7c44d8a?auto=format&fit=crop&w=700&q=80'
-    ],
+    image: eyewearTitaniumImg,
+    galleryImages: [eyewearTitaniumImg],
     description: 'Engineered specifically for software developers and data analysts facing 10+ screen hours daily to alleviate eye fatigue.',
     features: ['High blue light absorbance (420nm)', 'Anti-glare reflection buster', 'Spring hinges', 'Includes micro-fiber case'],
     isNewArrival: true,
@@ -333,10 +324,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviewCount: 220,
     inStock: true,
     stockCount: 8,
-    image: 'https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=700&q=80',
-    galleryImages: [
-      'https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=700&q=80'
-    ],
+    image: eyewearWayfarerImg,
+    galleryImages: [eyewearWayfarerImg],
     description: 'Timeless teardrop aviators with double bridge and polarized G-15 crystal green optical glass lenses.',
     features: ['Polarized UV400', 'Double Brow Bar', 'Dynamic Contrast Tint', 'Full Prescription Glazing Available'],
     prescriptionReady: true,
@@ -357,10 +346,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviewCount: 76,
     inStock: true,
     stockCount: 22,
-    image: 'https://images.unsplash.com/photo-1574258495973-f010dfbb5371?auto=format&fit=crop&w=700&q=80',
-    galleryImages: [
-      'https://images.unsplash.com/photo-1574258495973-f010dfbb5371?auto=format&fit=crop&w=700&q=80'
-    ],
+    image: eyewearCatEyeImg,
+    galleryImages: [eyewearCatEyeImg],
     description: 'Adorable and resilient pastel kids frame engineered without metal sharp points for daycare and school safety.',
     features: ['Shatterproof Structure', 'Drop-proof Durability', 'Prescription Friendly', 'Hypoallergenic'],
     prescriptionReady: true,

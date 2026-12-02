@@ -176,30 +176,22 @@ export const BookAppointmentModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200 overflow-y-auto">
-      <div className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden my-8">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 overflow-y-auto">
+      <div className="relative w-full max-w-2xl bg-white rounded-lg shadow-xl border border-slate-200 overflow-hidden my-8">
         {/* Modal Header */}
-        <div className="bg-gradient-to-r from-teal-700 via-teal-800 to-cyan-800 p-6 text-white relative">
+        <div className="p-5 border-b border-slate-200 relative">
           <button
             onClick={() => setActiveModal(null)}
-            className="absolute top-5 right-5 p-1.5 rounded-full text-white/80 hover:text-white hover:bg-white/10 transition cursor-pointer"
+            className="absolute top-4 right-4 p-1.5 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
 
-          <div className="flex items-center gap-2 mb-2">
-            <span className="px-2.5 py-0.5 rounded-full bg-teal-500/30 text-teal-200 border border-teal-400/30 text-xs font-semibold flex items-center gap-1">
-              <Sparkles className="w-3 h-3 text-teal-300" />
-              Verified Patient Booking
-            </span>
-            <span className="text-teal-200 text-xs">• Real-Time Firestore Sync</span>
-          </div>
-
-          <h3 className="text-2xl font-bold font-heading">Book Clinical Eye Consultation</h3>
-          <p className="text-xs text-teal-100 mt-1">
+          <h3 className="text-lg font-bold text-slate-900">Book Eye Consultation</h3>
+          <p className="text-xs text-slate-500 mt-1 pr-6">
             {!isAuthenticated
-              ? 'Please sign in or create your account to securely reserve slots and save your records.'
-              : `Logged in as ${currentUser.name}. Select your preferred date, shift, and specialist.`}
+              ? 'Sign in or create an account to reserve a slot and store your records.'
+              : `Signed in as ${currentUser.name} · Select date, shift, and specialist`}
           </p>
         </div>
 
