@@ -104,6 +104,13 @@ window.addEventListener('error', event => {
   }
 });
 
+window.addEventListener('unhandledrejection', event => {
+  if (rootElement && rootElement.childElementCount === 0) {
+    const reason = event.reason instanceof Error ? event.reason.message : String(event.reason || 'Startup promise rejected.');
+    renderBootFallback(reason);
+  }
+});
+
 if (rootElement) {
   try {
     createRoot(rootElement).render(

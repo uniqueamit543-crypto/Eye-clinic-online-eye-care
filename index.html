@@ -20,5 +20,20 @@
   <body class="bg-slate-50 text-slate-900 antialiased font-sans selection:bg-teal-700 selection:text-white">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      setTimeout(function () {
+        var root = document.getElementById('root');
+        if (root && root.childElementCount === 0) {
+          root.innerHTML =
+            '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,sans-serif;background:#f8fafc;color:#0f172a;">' +
+              '<div style="max-width:460px;width:100%;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:24px;text-align:center;">' +
+                '<h1 style="font-size:18px;font-weight:700;margin:0 0 8px;">Unable to load EyeClinic</h1>' +
+                '<p style="font-size:13px;color:#475569;margin:0 0 12px;line-height:1.5;">The application bundle did not start. If you opened this on GitHub Pages, make sure <strong>Settings → Pages → Source</strong> is set to <strong>GitHub Actions</strong> and the latest <strong>Deploy to GitHub Pages</strong> workflow succeeded.</p>' +
+                '<button onclick="location.reload()" style="padding:8px 16px;border-radius:6px;border:none;background:#0f766e;color:#fff;font-size:13px;font-weight:600;cursor:pointer;">Reload Page</button>' +
+              '</div>' +
+            '</div>';
+        }
+      }, 3500);
+    </script>
   </body>
 </html>
