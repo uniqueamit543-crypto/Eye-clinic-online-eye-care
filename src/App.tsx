@@ -13,6 +13,7 @@ import { ProductCatalog } from './components/shop/ProductCatalog';
 import { DoctorDashboard } from './components/doctor/DoctorDashboard';
 import { AdminDashboard } from './components/admin/AdminDashboard';
 import { PatientDashboard } from './components/patient/PatientDashboard';
+import { LoginScreen } from './components/auth/LoginScreen';
 
 // Modals
 import { BookAppointmentModal } from './components/appointments/BookAppointmentModal';
@@ -26,7 +27,16 @@ import { AIFrameRecommendationModal } from './components/future/AIFrameRecommend
 import { Toast } from './components/common/Toast';
 
 const AppContent: React.FC = () => {
-  const { activeView } = useApp();
+  const { activeView, isAuthenticated, currentRole } = useApp();
+
+  if (!isAuthenticated) {
+    return (
+      <>
+        <LoginScreen />
+        <Toast />
+      </>
+    );
+  }
 
   return (
     <>
@@ -34,9 +44,9 @@ const AppContent: React.FC = () => {
         {activeView === 'home' && <HomeView />}
         {activeView === 'appointments' && <AppointmentSection />}
         {activeView === 'catalogue' && <ProductCatalog />}
-        {activeView === 'patient-portal' && <PatientDashboard />}
-        {activeView === 'doctor-portal' && <DoctorDashboard />}
-        {activeView === 'admin-panel' && <AdminDashboard />}
+        {activeView === 'patient-portal' && currentRole === 'patient' && <PatientDashboard />}
+        {activeView === 'doctor-portal' && currentRole === 'doctor' && <DoctorDashboard />}
+        {activeView === 'admin-panel' && currentRole === 'admin' && <AdminDashboard />}
       </DashboardShell>
 
       {/* Global Modals & Drawers */}

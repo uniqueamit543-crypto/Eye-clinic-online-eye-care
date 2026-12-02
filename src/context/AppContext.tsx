@@ -69,7 +69,7 @@ interface AppContextType {
   signInWithEmail: (email: string, password?: string) => Promise<{ success: boolean; message: string }>;
   signOutUser: () => Promise<void>;
   accounts: UserAccount[];
-  login: (loginId: string, password: string) => { success: boolean; message: string; role?: Role };
+  login: (loginId: string, password: string, expectedRole?: Role) => { success: boolean; message: string; role?: Role };
   registerAccount: (accountData: Omit<UserAccount, 'id' | 'dateCreated'>) => { success: boolean; message: string; account?: UserAccount };
   logout: () => void;
   adminCreateAccount: (accountData: Omit<UserAccount, 'id' | 'dateCreated'>) => { success: boolean; message: string; account?: UserAccount };
@@ -179,7 +179,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => 
-    safeGetStorage('eyeclinic_auth_v8', true)
+    safeGetStorage('eyeclinic_auth_session_v9', false)
   );
 
   const [currentUser, setCurrentUser] = useState<User>(() => {
@@ -194,7 +194,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return savedUser ? savedUser.role : 'patient';
   });
 
-  const [activeView, setActiveView] = useState<'home' | 'catalogue' | 'appointments' | 'doctor-portal' | 'admin-panel' | 'patient-portal'>('home');
+  const [activeView, setActiveView] = useState<'home' | 'catalogue' | 'appointments' | 'doctor-portal' | 'admin-panel' | 'patient-portal'>(() => {
+    const savedAuth = safeGetStorage('eyeclinic_auth_session_v9', false);
+    const savedUser = safeGetStorage<UserAccount | null>('eyeclinic_active_user_v8', null);
+    if (savedAuth && savedUser) {
+      if (savedUser.role === 'doctor') return 'doctor-portal';
+      if (savedUser.role === 'admin') return 'admin-panel';
+      return 'patient-portal';
+    }
+    return 'patient-portal';
+  });
 
   // Core collections initialized with persistence support (v7 versioning)
   const [doctors, setDoctors] = useState<Doctor[]>(() => {
@@ -288,7 +297,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [currentUser]);
 
   useEffect(() => {
-    safeSetStorage('eyeclinic_auth_v8', isAuthenticated);
+    safeSetStorage('eyeclinic_auth_session_v9', isAuthenticated);
   }, [isAuthenticated]);
 
   // Real-time Firestore synchronizers
@@ -378,20 +387,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Authentication: Login with Login ID and Password
-  const login = (loginId: string, pass: string): { success: boolean; message: string; role?: Role } => {
+  const login = (loginId: string, pass: string, expectedRole?: Role): { success: boolean; message: string; role?: Role } => {
     const cleanId = loginId.trim().toLowerCase();
     const found = accounts.find(
       a => (a.loginId.toLowerCase() === cleanId || a.email.toLowerCase() === cleanId) && a.password === pass
     );
 
     if (!found) {
-      showToast('error', 'Login Failed', 'Invalid Login ID or Password. Please check credentials or register.');
+      showToast('error', 'Login Failed', 'Invalid Login ID or Password. Please check credentials.');
       return { success: false, message: 'Invalid Login ID or Password. Please check your credentials.' };
+    }
+
+    if (expectedRole && found.role !== expectedRole) {
+      const roleLabel = found.role.charAt(0).toUpperCase() + found.role.slice(1);
+      const expectedLabel = expectedRole.charAt(0).toUpperCase() + expectedRole.slice(1);
+      const msg = `These credentials belong to a ${roleLabel} account. Switch to the ${roleLabel} tab instead of ${expectedLabel}.`;
+      showToast('warning', 'Wrong Portal Selected', msg);
+      return { success: false, message: msg };
     }
 
     setCurrentUser(found);
     setCurrentRole(found.role);
     setIsAuthenticated(true);
+    safeSetStorage('eyeclinic_active_user_v8', found);
+    safeSetStorage('eyeclinic_auth_session_v9', true);
 
     if (found.role === 'patient') {
       setActiveView('patient-portal');
@@ -401,7 +420,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setActiveView('admin-panel');
     }
 
-    showToast('success', 'Welcome Back!', `Logged in successfully as ${found.name} (${found.role.toUpperCase()})`);
+    showToast('success', 'Signed In', `Logged in as ${found.name} (${found.role.toUpperCase()})`);
     return { success: true, message: `Welcome back, ${found.name}!`, role: found.role };
   };
 
@@ -455,6 +474,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCurrentUser(newAccount);
     setCurrentRole(newAccount.role);
     setIsAuthenticated(true);
+    safeSetStorage('eyeclinic_active_user_v8', newAccount);
+    safeSetStorage('eyeclinic_auth_session_v9', true);
 
     if (newAccount.role === 'patient') {
       setActiveView('patient-portal');
@@ -464,7 +485,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setActiveView('admin-panel');
     }
 
-    showToast('success', 'Account Registered!', `Account created! Your Login ID is "${newAccount.loginId}".`);
+    // Persist profile to Firestore users collection
+    setDoc(doc(db, 'users', newAccount.id), {
+      id: newAccount.id,
+      name: newAccount.name,
+      email: newAccount.email,
+      phone: newAccount.phone,
+      role: newAccount.role,
+      dateJoined: newAccount.dateCreated
+    }).catch(err => {
+      console.warn('Could not sync new account to Firestore:', err);
+    });
+
+    showToast('success', 'Account Registered', `Account created! Login ID: "${newAccount.loginId}".`);
     return { success: true, message: `Account created successfully! Your Login ID is ${newAccount.loginId}`, account: newAccount };
   };
 
@@ -538,7 +571,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Monitor Firebase Auth state change
   useEffect(() => {
     const unsubAuth = onAuthStateChanged(auth, async (fbUser) => {
-      if (fbUser) {
+      const hasSession = safeGetStorage('eyeclinic_auth_session_v9', false);
+      if (fbUser && hasSession) {
         try {
           const userDocRef = doc(db, 'users', fbUser.uid);
           const snap = await getDoc(userDocRef);
@@ -560,7 +594,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             setCurrentRole('patient');
           }
           setIsAuthenticated(true);
-          safeSetStorage('eyeclinic_auth_v8', true);
         } catch (err) {
           console.warn('Error fetching Firestore user profile:', err);
         }
@@ -591,10 +624,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
         await setDoc(userRef, profile);
       }
+      const role = profile.role || 'patient';
       setCurrentUser(profile);
+      setCurrentRole(role);
       setIsAuthenticated(true);
       safeSetStorage('eyeclinic_active_user_v8', profile);
-      safeSetStorage('eyeclinic_auth_v8', true);
+      safeSetStorage('eyeclinic_auth_session_v9', true);
+      setActiveView(role === 'doctor' ? 'doctor-portal' : role === 'admin' ? 'admin-panel' : 'patient-portal');
       showToast('success', 'Signed In with Google', `Welcome, ${profile.name}!`);
       return { success: true, message: 'Google sign in successful' };
     } catch (err: any) {
@@ -637,9 +673,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // Store in Firestore users collection
       await setDoc(doc(db, 'users', uid), userProfile);
       setCurrentUser(userProfile);
+      setCurrentRole('patient');
       setIsAuthenticated(true);
       safeSetStorage('eyeclinic_active_user_v8', userProfile);
-      safeSetStorage('eyeclinic_auth_v8', true);
+      safeSetStorage('eyeclinic_auth_session_v9', true);
+      setActiveView('patient-portal');
       showToast('success', 'Account Registered!', `Welcome to EyeClinic, ${data.name}!`);
       return { success: true, message: 'Account registered successfully' };
     } catch (err: any) {
@@ -679,10 +717,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       if (foundUser) {
+        const role = foundUser.role || 'patient';
         setCurrentUser(foundUser);
+        setCurrentRole(role);
         setIsAuthenticated(true);
         safeSetStorage('eyeclinic_active_user_v8', foundUser);
-        safeSetStorage('eyeclinic_auth_v8', true);
+        safeSetStorage('eyeclinic_auth_session_v9', true);
+        setActiveView(role === 'doctor' ? 'doctor-portal' : role === 'admin' ? 'admin-panel' : 'patient-portal');
         showToast('success', 'Welcome Back!', `Signed in as ${foundUser.name}.`);
         return { success: true, message: 'Signed in successfully' };
       } else {
@@ -698,9 +739,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
         await setDoc(doc(db, 'users', newUid), newUserProfile);
         setCurrentUser(newUserProfile);
+        setCurrentRole('patient');
         setIsAuthenticated(true);
         safeSetStorage('eyeclinic_active_user_v8', newUserProfile);
-        safeSetStorage('eyeclinic_auth_v8', true);
+        safeSetStorage('eyeclinic_auth_session_v9', true);
+        setActiveView('patient-portal');
         showToast('success', 'Signed In', `Signed in as ${newUserProfile.name}.`);
         return { success: true, message: 'Signed in successfully' };
       }
@@ -718,14 +761,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       console.warn('Firebase signOut notice:', err);
     }
     setIsAuthenticated(false);
-    safeSetStorage('eyeclinic_auth_v8', false);
+    setActiveModal(null);
+    safeSetStorage('eyeclinic_auth_session_v9', false);
     safeSetStorage('eyeclinic_active_user_v8', null);
     showToast('info', 'Signed Out', 'You have been logged out of EyeClinic.');
   };
 
   const logout = () => {
     signOutUser();
-    setActiveView('home');
   };
 
   // Role switching

@@ -11,7 +11,6 @@ import {
   Sun,
   Sunset,
   Moon,
-  Sparkles,
   Lock,
   Mail,
   Phone,
@@ -198,10 +197,10 @@ export const BookAppointmentModal: React.FC = () => {
         {/* STEP 1: If not authenticated, require Sign In / Sign Up */}
         {!isAuthenticated ? (
           <div className="p-6 sm:p-8 space-y-6">
-            <div className="bg-teal-50/80 border border-teal-200 rounded-2xl p-4 text-xs text-teal-900 flex items-start gap-3">
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 text-xs text-slate-700 flex items-start gap-3">
               <ShieldCheck className="w-5 h-5 text-teal-700 shrink-0 mt-0.5" />
               <div>
-                <strong className="block font-semibold">Sign in required before appointment booking</strong>
+                <strong className="block font-semibold text-slate-900">Sign in required before appointment booking</strong>
                 <span>
                   To ensure appointments and digital prescriptions are stored in your profile and synced to our Firestore database, please sign in or register below.
                 </span>
@@ -209,7 +208,7 @@ export const BookAppointmentModal: React.FC = () => {
             </div>
 
             {authError && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+              <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-xs text-rose-700">
                 {authError}
               </div>
             )}
@@ -219,7 +218,7 @@ export const BookAppointmentModal: React.FC = () => {
               type="button"
               onClick={handleGoogleAuth}
               disabled={authLoading}
-              className="w-full py-3 px-4 rounded-xl border border-slate-300 hover:border-slate-400 bg-white hover:bg-slate-50 text-slate-800 text-sm font-semibold shadow-xs flex items-center justify-center gap-3 transition cursor-pointer disabled:opacity-50"
+              className="w-full py-2.5 px-4 rounded-md border border-slate-300 hover:border-slate-400 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold flex items-center justify-center gap-3 transition cursor-pointer disabled:opacity-50"
             >
               <svg className="w-5 h-5" viewBox="0 0 24 24">
                 <path
@@ -252,15 +251,15 @@ export const BookAppointmentModal: React.FC = () => {
             </div>
 
             {/* Mode switch */}
-            <div className="flex bg-slate-100 p-1 rounded-xl">
+            <div className="flex bg-slate-100 p-1 rounded-md border border-slate-200">
               <button
                 type="button"
                 onClick={() => {
                   setAuthMode('signup');
                   setAuthError('');
                 }}
-                className={`flex-1 py-2 text-xs font-bold rounded-lg transition cursor-pointer ${
-                  authMode === 'signup' ? 'bg-white text-teal-800 shadow-xs' : 'text-slate-600'
+                className={`flex-1 py-2 text-xs font-semibold rounded-sm transition cursor-pointer ${
+                  authMode === 'signup' ? 'bg-white text-teal-800 border border-slate-200' : 'text-slate-600'
                 }`}
               >
                 Create New Account
@@ -271,8 +270,8 @@ export const BookAppointmentModal: React.FC = () => {
                   setAuthMode('signin');
                   setAuthError('');
                 }}
-                className={`flex-1 py-2 text-xs font-bold rounded-lg transition cursor-pointer ${
-                  authMode === 'signin' ? 'bg-white text-teal-800 shadow-xs' : 'text-slate-600'
+                className={`flex-1 py-2 text-xs font-semibold rounded-sm transition cursor-pointer ${
+                  authMode === 'signin' ? 'bg-white text-teal-800 border border-slate-200' : 'text-slate-600'
                 }`}
               >
                 Sign In Existing User
@@ -292,7 +291,7 @@ export const BookAppointmentModal: React.FC = () => {
                       value={authName}
                       onChange={e => setAuthName(e.target.value)}
                       placeholder="e.g. Rohini Sen"
-                      className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none"
+                      className="w-full pl-9 pr-3 py-2 text-xs rounded-md border border-slate-300 focus:border-teal-600 outline-none"
                     />
                   </div>
                 </div>
@@ -308,7 +307,7 @@ export const BookAppointmentModal: React.FC = () => {
                     value={authEmail}
                     onChange={e => setAuthEmail(e.target.value)}
                     placeholder="name@example.com"
-                    className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none"
+                    className="w-full pl-9 pr-3 py-2 text-xs rounded-md border border-slate-300 focus:border-teal-600 outline-none"
                   />
                 </div>
               </div>
@@ -324,7 +323,7 @@ export const BookAppointmentModal: React.FC = () => {
                       value={authPhone}
                       onChange={e => setAuthPhone(e.target.value)}
                       placeholder="+91 98765 43210"
-                      className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none"
+                      className="w-full pl-9 pr-3 py-2 text-xs rounded-md border border-slate-300 focus:border-teal-600 outline-none"
                     />
                   </div>
                 </div>
@@ -341,7 +340,7 @@ export const BookAppointmentModal: React.FC = () => {
                     value={authPassword}
                     onChange={e => setAuthPassword(e.target.value)}
                     placeholder={authMode === 'signup' ? 'Choose a password' : 'Enter your password'}
-                    className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none"
+                    className="w-full pl-9 pr-3 py-2 text-xs rounded-md border border-slate-300 focus:border-teal-600 outline-none"
                   />
                 </div>
               </div>
@@ -349,7 +348,7 @@ export const BookAppointmentModal: React.FC = () => {
               <button
                 type="submit"
                 disabled={authLoading}
-                className="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 text-white font-bold text-xs shadow-md shadow-teal-600/25 transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-full py-2.5 rounded-md bg-teal-700 hover:bg-teal-800 text-white font-semibold text-xs transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {authLoading ? (
                   <span>Processing...</span>
@@ -366,9 +365,9 @@ export const BookAppointmentModal: React.FC = () => {
           /* STEP 2: Authenticated Booking Form */
           <form onSubmit={handleBookingSubmit} className="p-6 space-y-6">
             {/* Authenticated user banner */}
-            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 flex items-center justify-between text-xs">
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 flex items-center justify-between text-xs">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-teal-600 text-white font-bold flex items-center justify-center">
+                <div className="w-8 h-8 rounded-md bg-teal-700 text-white font-semibold flex items-center justify-center">
                   {(currentUser?.name || 'U').charAt(0)}
                 </div>
                 <div>
@@ -402,7 +401,7 @@ export const BookAppointmentModal: React.FC = () => {
                     required
                     value={patientName}
                     onChange={e => setPatientName(e.target.value)}
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-hidden"
+                    className="w-full px-3 py-2 text-sm rounded-md border border-slate-300 focus:border-teal-600 outline-hidden"
                   />
                 </div>
 
@@ -413,7 +412,7 @@ export const BookAppointmentModal: React.FC = () => {
                     required
                     value={patientPhone}
                     onChange={e => setPatientPhone(e.target.value)}
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-hidden"
+                    className="w-full px-3 py-2 text-sm rounded-md border border-slate-300 focus:border-teal-600 outline-hidden"
                   />
                 </div>
 
@@ -424,7 +423,7 @@ export const BookAppointmentModal: React.FC = () => {
                     required
                     value={patientEmail}
                     onChange={e => setPatientEmail(e.target.value)}
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-hidden"
+                    className="w-full px-3 py-2 text-sm rounded-md border border-slate-300 focus:border-teal-600 outline-hidden"
                   />
                 </div>
               </div>
@@ -438,7 +437,7 @@ export const BookAppointmentModal: React.FC = () => {
                     max={110}
                     value={patientAge}
                     onChange={e => setPatientAge(Number(e.target.value))}
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-hidden"
+                    className="w-full px-3 py-2 text-sm rounded-md border border-slate-300 focus:border-teal-600 outline-hidden"
                   />
                 </div>
 
@@ -447,7 +446,7 @@ export const BookAppointmentModal: React.FC = () => {
                   <select
                     value={patientGender}
                     onChange={e => setPatientGender(e.target.value as any)}
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-hidden bg-white"
+                    className="w-full px-3 py-2 text-sm rounded-md border border-slate-300 focus:border-teal-600 outline-hidden bg-white"
                   >
                     <option value="Male">Male</option>
                     <option value="Female">Female</option>
@@ -460,7 +459,7 @@ export const BookAppointmentModal: React.FC = () => {
                   <select
                     value={serviceType}
                     onChange={e => setServiceType(e.target.value as any)}
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-hidden bg-white"
+                    className="w-full px-3 py-2 text-sm rounded-md border border-slate-300 focus:border-teal-600 outline-hidden bg-white"
                   >
                     <option value="Comprehensive Eye Exam">Comprehensive Eye Exam (Acuity & Fundus)</option>
                     <option value="Vision Refraction">Vision Refraction & Spectacle Power</option>
@@ -489,7 +488,7 @@ export const BookAppointmentModal: React.FC = () => {
                     required
                     value={selectedDate}
                     onChange={e => setSelectedDate(e.target.value)}
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-hidden bg-white"
+                    className="w-full px-3 py-2 text-sm rounded-md border border-slate-300 focus:border-teal-600 outline-hidden bg-white"
                   />
                 </div>
 
@@ -498,7 +497,7 @@ export const BookAppointmentModal: React.FC = () => {
                   <select
                     value={selectedDoctorId}
                     onChange={e => setSelectedDoctorId(e.target.value)}
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-hidden bg-white"
+                    className="w-full px-3 py-2 text-sm rounded-md border border-slate-300 focus:border-teal-600 outline-hidden bg-white"
                   >
                     {doctors.map(d => (
                       <option key={d.id} value={d.id}>
@@ -516,9 +515,9 @@ export const BookAppointmentModal: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setSelectedShift('Morning')}
-                    className={`p-3 rounded-xl border text-left transition cursor-pointer flex items-center gap-2.5 ${
+                    className={`p-3 rounded-md border text-left transition cursor-pointer flex items-center gap-2.5 ${
                       selectedShift === 'Morning'
-                        ? 'bg-amber-50 border-amber-500 text-amber-900 ring-2 ring-amber-500/20'
+                        ? 'bg-amber-50 border-amber-500 text-amber-900'
                         : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                     }`}
                   >
@@ -532,9 +531,9 @@ export const BookAppointmentModal: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setSelectedShift('Afternoon')}
-                    className={`p-3 rounded-xl border text-left transition cursor-pointer flex items-center gap-2.5 ${
+                    className={`p-3 rounded-md border text-left transition cursor-pointer flex items-center gap-2.5 ${
                       selectedShift === 'Afternoon'
-                        ? 'bg-sky-50 border-sky-500 text-sky-900 ring-2 ring-sky-500/20'
+                        ? 'bg-sky-50 border-sky-500 text-sky-900'
                         : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                     }`}
                   >
@@ -548,9 +547,9 @@ export const BookAppointmentModal: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setSelectedShift('Evening')}
-                    className={`p-3 rounded-xl border text-left transition cursor-pointer flex items-center gap-2.5 ${
+                    className={`p-3 rounded-md border text-left transition cursor-pointer flex items-center gap-2.5 ${
                       selectedShift === 'Evening'
-                        ? 'bg-indigo-50 border-indigo-500 text-indigo-900 ring-2 ring-indigo-500/20'
+                        ? 'bg-indigo-50 border-indigo-500 text-indigo-900'
                         : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                     }`}
                   >
@@ -579,12 +578,12 @@ export const BookAppointmentModal: React.FC = () => {
                         type="button"
                         disabled={isFull}
                         onClick={() => setSelectedSlotTime(slot.time)}
-                        className={`p-2.5 rounded-xl border text-center transition cursor-pointer relative ${
+                        className={`p-2.5 rounded-md border text-center transition cursor-pointer relative ${
                           isFull
                             ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed opacity-60'
                             : isSelected
-                            ? 'bg-teal-600 border-teal-600 text-white shadow-md shadow-teal-600/20'
-                            : 'bg-white border-slate-200 text-slate-700 hover:border-teal-400 hover:bg-teal-50/40'
+                            ? 'bg-teal-700 border-teal-700 text-white'
+                            : 'bg-white border-slate-200 text-slate-700 hover:border-teal-500 hover:bg-teal-50/40'
                         }`}
                       >
                         <div className="text-xs font-bold flex items-center justify-center gap-1">
@@ -617,23 +616,23 @@ export const BookAppointmentModal: React.FC = () => {
                 placeholder="e.g. Blurry distance vision, eye strain after screen usage, existing glasses prescription check"
                 value={notes}
                 onChange={e => setNotes(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-hidden"
+                className="w-full px-3 py-2 text-sm rounded-md border border-slate-300 focus:border-teal-600 outline-hidden"
               />
             </div>
 
             {/* Action buttons */}
-            <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+            <div className="flex items-center justify-between pt-4 border-t border-slate-200">
               <button
                 type="button"
                 onClick={() => setActiveModal(null)}
-                className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 text-sm font-medium transition cursor-pointer"
+                className="px-4 py-2 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition cursor-pointer"
               >
                 Cancel
               </button>
 
               <button
                 type="submit"
-                className="px-6 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 text-white font-semibold text-sm shadow-md shadow-teal-600/20 transition flex items-center gap-2 cursor-pointer"
+                className="px-5 py-2.5 rounded-md bg-teal-700 hover:bg-teal-800 text-white font-semibold text-xs transition flex items-center gap-2 cursor-pointer"
               >
                 <CheckCircle className="w-4 h-4" />
                 <span>Confirm & Reserve Slot</span>

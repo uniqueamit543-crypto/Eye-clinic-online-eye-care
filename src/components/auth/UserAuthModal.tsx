@@ -9,8 +9,7 @@ import {
   ArrowRight,
   ShieldCheck,
   CheckCircle2,
-  Calendar,
-  Sparkles
+  Calendar
 } from 'lucide-react';
 
 interface UserAuthModalProps {
@@ -179,7 +178,7 @@ export const UserAuthModal: React.FC<UserAuthModalProps> = ({
         {/* Form Body */}
         <div className="p-6 space-y-4">
           {error && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+            <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-xs text-rose-700">
               {error}
             </div>
           )}
@@ -189,7 +188,7 @@ export const UserAuthModal: React.FC<UserAuthModalProps> = ({
             type="button"
             onClick={handleGoogleSignIn}
             disabled={loading}
-            className="w-full py-2.5 px-4 rounded-xl border border-slate-300 hover:border-slate-400 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-xs flex items-center justify-center gap-3 transition cursor-pointer disabled:opacity-50"
+            className="w-full py-2.5 px-4 rounded-md border border-slate-300 hover:border-slate-400 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center justify-center gap-3 transition cursor-pointer disabled:opacity-50"
           >
             <svg className="w-4 h-4" viewBox="0 0 24 24">
               <path
@@ -232,7 +231,7 @@ export const UserAuthModal: React.FC<UserAuthModalProps> = ({
                     value={name}
                     onChange={e => setName(e.target.value)}
                     placeholder="e.g. Priya Sharma"
-                    className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                    className="w-full pl-9 pr-3 py-2 rounded-md border border-slate-300 text-xs focus:border-teal-600 focus:outline-none"
                     required
                   />
                 </div>
@@ -248,7 +247,7 @@ export const UserAuthModal: React.FC<UserAuthModalProps> = ({
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   placeholder="name@example.com"
-                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                  className="w-full pl-9 pr-3 py-2 rounded-md border border-slate-300 text-xs focus:border-teal-600 focus:outline-none"
                   required
                 />
               </div>
@@ -264,7 +263,7 @@ export const UserAuthModal: React.FC<UserAuthModalProps> = ({
                     value={phone}
                     onChange={e => setPhone(e.target.value)}
                     placeholder="+91 98765 43210"
-                    className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                    className="w-full pl-9 pr-3 py-2 rounded-md border border-slate-300 text-xs focus:border-teal-600 focus:outline-none"
                     required
                   />
                 </div>
@@ -282,7 +281,7 @@ export const UserAuthModal: React.FC<UserAuthModalProps> = ({
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   placeholder={mode === 'signup' ? 'Create a secure password' : 'Enter your password'}
-                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                  className="w-full pl-9 pr-3 py-2 rounded-md border border-slate-300 text-xs focus:border-teal-600 focus:outline-none"
                 />
               </div>
             </div>
@@ -295,7 +294,7 @@ export const UserAuthModal: React.FC<UserAuthModalProps> = ({
                     type="number"
                     value={age}
                     onChange={e => setAge(parseInt(e.target.value) || 25)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                    className="w-full px-3 py-2 rounded-md border border-slate-300 text-xs focus:border-teal-600 focus:outline-none"
                   />
                 </div>
                 <div>
@@ -303,7 +302,7 @@ export const UserAuthModal: React.FC<UserAuthModalProps> = ({
                   <select
                     value={gender}
                     onChange={e => setGender(e.target.value as any)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                    className="w-full px-3 py-2 rounded-md border border-slate-300 text-xs bg-white focus:border-teal-600 focus:outline-none"
                   >
                     <option value="Male">Male</option>
                     <option value="Female">Female</option>
@@ -316,7 +315,7 @@ export const UserAuthModal: React.FC<UserAuthModalProps> = ({
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 text-white font-bold text-xs shadow-md shadow-teal-600/25 transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full mt-2 py-2.5 rounded-md bg-teal-700 hover:bg-teal-800 text-white font-semibold text-xs transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {loading ? (
                 <span>Connecting to Firebase...</span>

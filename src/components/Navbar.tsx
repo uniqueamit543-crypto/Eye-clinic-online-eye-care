@@ -24,7 +24,6 @@ interface DashboardShellProps {
 export const DashboardShell: React.FC<DashboardShellProps> = ({ children, footer }) => {
   const {
     currentRole,
-    switchRole,
     cartTotal,
     wishlist,
     setActiveModal,
@@ -36,6 +35,12 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({ children, footer
   } = useApp();
 
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
+
+  const roleLabels: Record<Role, string> = {
+    patient: 'Patient Portal',
+    doctor: 'Doctor Portal',
+    admin: 'Admin Operations'
+  };
 
   const viewTitles: Record<string, string> = {
     home: 'Clinic Overview',
@@ -90,11 +95,12 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({ children, footer
     }
   ];
 
-  const roles: { id: Role; label: string }[] = [
-    { id: 'patient', label: 'Patient' },
-    { id: 'doctor', label: 'Doctor' },
-    { id: 'admin', label: 'Admin' }
-  ];
+  const defaultRoleView =
+    currentRole === 'doctor'
+      ? 'doctor-portal'
+      : currentRole === 'admin'
+      ? 'admin-panel'
+      : 'patient-portal';
 
   const handleNavClick = (id: typeof navItems[number]['id']) => {
     setActiveView(id);
@@ -145,60 +151,45 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({ children, footer
             })}
         </nav>
 
-        {/* Perspective Switcher */}
+        {/* Active Portal Indicator */}
         <div className="px-4 pt-4 mt-2 border-t border-slate-100">
-          <p className="text-[11px] font-medium text-slate-500 mb-2">Workspace View</p>
-          <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-md">
-            {roles.map(r => {
-              const active = currentRole === r.id;
-              return (
-                <button
-                  key={r.id}
-                  onClick={() => {
-                    switchRole(r.id);
-                    setMobileNavOpen(false);
-                  }}
-                  className={`py-1.5 px-2 text-xs font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
-                    active
-                      ? 'bg-white text-slate-900 shadow-xs font-semibold'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {r.label}
-                </button>
-              );
-            })}
+          <p className="text-[11px] font-medium text-slate-500 mb-1.5">Signed-In Portal</p>
+          <div className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-md flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-800">{roleLabels[currentRole]}</span>
+            <span className="text-[10px] font-mono uppercase text-teal-700 font-semibold">
+              {currentRole}
+            </span>
           </div>
         </div>
       </div>
 
       {/* Bottom User Account & Clinic Info */}
-      <div className="p-3 border-t border-slate-200 space-y-3">
+      <div className="p-3 border-t border-slate-200 space-y-2.5">
         {isAuthenticated ? (
-          <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-md bg-slate-50 border border-slate-200/80">
+          <>
             <button
-              onClick={() => {
-                switchRole('patient');
-                handleNavClick('patient-portal');
-              }}
-              className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
+              onClick={() => handleNavClick(defaultRoleView)}
+              className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md bg-slate-50 border border-slate-200/80 min-w-0 text-left hover:bg-slate-100 transition-colors cursor-pointer"
             >
               <div className="w-7 h-7 rounded-md bg-teal-700 text-white flex items-center justify-center text-xs font-semibold shrink-0">
                 {(currentUser?.name || 'U').charAt(0).toUpperCase()}
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold text-slate-900 truncate">{currentUser?.name}</p>
                 <p className="text-[11px] text-slate-500 truncate">{currentUser?.email}</p>
               </div>
             </button>
             <button
-              onClick={() => signOutUser()}
-              className="p-1.5 text-slate-400 hover:text-rose-600 rounded transition-colors shrink-0 cursor-pointer"
-              title="Sign Out"
+              onClick={() => {
+                setMobileNavOpen(false);
+                signOutUser();
+              }}
+              className="w-full py-1.5 px-3 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 hover:text-rose-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Sign Out / Switch Account</span>
             </button>
-          </div>
+          </>
         ) : (
           <button
             onClick={() => {

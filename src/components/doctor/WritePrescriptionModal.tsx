@@ -101,28 +101,27 @@ export const WritePrescriptionModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200 overflow-y-auto">
-      <div className="relative w-full max-w-3xl bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden my-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 overflow-y-auto">
+      <div className="relative w-full max-w-3xl bg-white rounded-lg shadow-xl border border-slate-200 overflow-hidden my-6">
         {/* Header */}
-        <div className="bg-gradient-to-r from-sky-700 via-sky-800 to-indigo-800 p-6 text-white relative">
+        <div className="bg-slate-50 border-b border-slate-200 px-6 py-4 relative">
           <button
             onClick={() => setActiveModal(null)}
-            className="absolute top-5 right-5 p-1.5 rounded-full text-white/80 hover:text-white hover:bg-white/10 transition cursor-pointer"
+            className="absolute top-4 right-4 p-1.5 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition cursor-pointer"
+            aria-label="Close prescription console"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
 
-          <div className="flex items-center gap-2 mb-1">
-            <span className="px-2.5 py-0.5 rounded-full bg-white/20 text-white text-xs font-semibold flex items-center gap-1">
-              <Stethoscope className="w-3.5 h-3.5" />
-              Doctor Digital Prescription Console
-            </span>
-            <span className="text-sky-200 text-xs">Appt #{apt.id}</span>
+          <div className="flex items-center gap-2 text-xs text-slate-500 mb-1">
+            <Stethoscope className="w-3.5 h-3.5 text-teal-700" />
+            <span className="font-medium text-teal-800">Doctor Digital Prescription Console</span>
+            <span>· Appt #{apt.id}</span>
           </div>
 
-          <h3 className="text-xl font-bold font-heading">Issue Official Optical Prescription</h3>
-          <p className="text-xs text-sky-100 mt-1">
-            Patient: <span className="font-semibold text-white">{apt.patientName}</span> ({apt.patientAge}y, {apt.patientGender}) • Service: {apt.serviceType}
+          <h3 className="text-lg font-bold text-slate-900">Issue Official Optical Prescription</h3>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Patient: <span className="font-semibold text-slate-800">{apt.patientName}</span> ({apt.patientAge}y, {apt.patientGender}) • Service: {apt.serviceType}
           </p>
         </div>
 
@@ -131,15 +130,15 @@ export const WritePrescriptionModal: React.FC = () => {
           <div>
             <div className="flex items-center justify-between mb-2">
               <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                <Eye className="w-4 h-4 text-sky-600" />
+                <Eye className="w-4 h-4 text-teal-700" />
                 Refractive Power Matrix (Diopter D)
               </h4>
               <span className="text-[11px] text-slate-500">Values automatically link to patient eyewear cart</span>
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-slate-200">
+            <div className="overflow-x-auto rounded-lg border border-slate-200">
               <table className="w-full text-sm text-left">
-                <thead className="bg-slate-100 text-xs text-slate-600 uppercase font-semibold">
+                <thead className="bg-slate-50 text-xs text-slate-600 uppercase font-semibold border-b border-slate-200">
                   <tr>
                     <th className="py-2.5 px-3">Eye</th>
                     <th className="py-2.5 px-3">Sphere (SPH)</th>
@@ -160,7 +159,7 @@ export const WritePrescriptionModal: React.FC = () => {
                         value={odSph}
                         onChange={e => setOdSph(e.target.value)}
                         placeholder="-1.50"
-                        className="w-24 px-2 py-1 text-sm rounded-lg border border-slate-300 focus:border-sky-500 outline-hidden font-mono text-center"
+                        className="w-24 px-2 py-1 text-sm rounded-md border border-slate-300 focus:border-teal-600 outline-hidden font-mono text-center"
                       />
                     </td>
                     <td className="py-2 px-3">
@@ -169,7 +168,7 @@ export const WritePrescriptionModal: React.FC = () => {
                         value={odCyl}
                         onChange={e => setOdCyl(e.target.value)}
                         placeholder="-0.50"
-                        className="w-24 px-2 py-1 text-sm rounded-lg border border-slate-300 focus:border-sky-500 outline-hidden font-mono text-center"
+                        className="w-24 px-2 py-1 text-sm rounded-md border border-slate-300 focus:border-teal-600 outline-hidden font-mono text-center"
                       />
                     </td>
                     <td className="py-2 px-3">
@@ -178,7 +177,7 @@ export const WritePrescriptionModal: React.FC = () => {
                         value={odAxis}
                         onChange={e => setOdAxis(e.target.value)}
                         placeholder="90"
-                        className="w-20 px-2 py-1 text-sm rounded-lg border border-slate-300 focus:border-sky-500 outline-hidden font-mono text-center"
+                        className="w-20 px-2 py-1 text-sm rounded-md border border-slate-300 focus:border-teal-600 outline-hidden font-mono text-center"
                       />
                     </td>
                     <td className="py-2 px-3">
@@ -187,7 +186,7 @@ export const WritePrescriptionModal: React.FC = () => {
                         value={odAdd}
                         onChange={e => setOdAdd(e.target.value)}
                         placeholder="+0.00"
-                        className="w-20 px-2 py-1 text-sm rounded-lg border border-slate-300 focus:border-sky-500 outline-hidden font-mono text-center"
+                        className="w-20 px-2 py-1 text-sm rounded-md border border-slate-300 focus:border-teal-600 outline-hidden font-mono text-center"
                       />
                     </td>
                   </tr>
@@ -203,7 +202,7 @@ export const WritePrescriptionModal: React.FC = () => {
                         value={osSph}
                         onChange={e => setOsSph(e.target.value)}
                         placeholder="-1.75"
-                        className="w-24 px-2 py-1 text-sm rounded-lg border border-slate-300 focus:border-sky-500 outline-hidden font-mono text-center"
+                        className="w-24 px-2 py-1 text-sm rounded-md border border-slate-300 focus:border-teal-600 outline-hidden font-mono text-center"
                       />
                     </td>
                     <td className="py-2 px-3">
@@ -212,7 +211,7 @@ export const WritePrescriptionModal: React.FC = () => {
                         value={osCyl}
                         onChange={e => setOsCyl(e.target.value)}
                         placeholder="-0.25"
-                        className="w-24 px-2 py-1 text-sm rounded-lg border border-slate-300 focus:border-sky-500 outline-hidden font-mono text-center"
+                        className="w-24 px-2 py-1 text-sm rounded-md border border-slate-300 focus:border-teal-600 outline-hidden font-mono text-center"
                       />
                     </td>
                     <td className="py-2 px-3">
@@ -221,7 +220,7 @@ export const WritePrescriptionModal: React.FC = () => {
                         value={osAxis}
                         onChange={e => setOsAxis(e.target.value)}
                         placeholder="85"
-                        className="w-20 px-2 py-1 text-sm rounded-lg border border-slate-300 focus:border-sky-500 outline-hidden font-mono text-center"
+                        className="w-20 px-2 py-1 text-sm rounded-md border border-slate-300 focus:border-teal-600 outline-hidden font-mono text-center"
                       />
                     </td>
                     <td className="py-2 px-3">
@@ -230,7 +229,7 @@ export const WritePrescriptionModal: React.FC = () => {
                         value={osAdd}
                         onChange={e => setOsAdd(e.target.value)}
                         placeholder="+0.00"
-                        className="w-20 px-2 py-1 text-sm rounded-lg border border-slate-300 focus:border-sky-500 outline-hidden font-mono text-center"
+                        className="w-20 px-2 py-1 text-sm rounded-md border border-slate-300 focus:border-teal-600 outline-hidden font-mono text-center"
                       />
                     </td>
                   </tr>
@@ -251,7 +250,7 @@ export const WritePrescriptionModal: React.FC = () => {
                   value={pd}
                   onChange={e => setPd(e.target.value)}
                   placeholder="63"
-                  className="w-28 px-3 py-2 text-sm rounded-xl border border-slate-300 focus:border-sky-500 outline-hidden font-mono"
+                  className="w-28 px-3 py-2 text-sm rounded-md border border-slate-300 focus:border-teal-600 outline-hidden font-mono"
                 />
                 <span className="text-xs text-slate-500">millimeters (Adult standard: 58-68mm)</span>
               </div>
@@ -264,7 +263,7 @@ export const WritePrescriptionModal: React.FC = () => {
               <select
                 value={recommendedLens}
                 onChange={e => setRecommendedLens(e.target.value as any)}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:border-sky-500 outline-hidden bg-white"
+                className="w-full px-3 py-2 text-sm rounded-md border border-slate-300 focus:border-teal-600 outline-hidden bg-white"
               >
                 <option value="Single Vision">Single Vision (Distance or Reading)</option>
                 <option value="Blue-Cut Digital Protection">Blue-Cut Digital Protection (Screen Defense)</option>
@@ -284,12 +283,12 @@ export const WritePrescriptionModal: React.FC = () => {
               rows={2}
               value={clinicalAdvice}
               onChange={e => setClinicalAdvice(e.target.value)}
-              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:border-sky-500 outline-hidden"
+              className="w-full px-3 py-2 text-sm rounded-md border border-slate-300 focus:border-teal-600 outline-hidden"
             />
           </div>
 
           {/* Medications / Eye Drops Section */}
-          <div className="border-t border-slate-100 pt-4">
+          <div className="border-t border-slate-200 pt-4">
             <div className="flex items-center justify-between mb-2">
               <label className="text-xs font-semibold text-slate-700">
                 Prescribed Drops & Eye Medications (Optional)
@@ -297,7 +296,7 @@ export const WritePrescriptionModal: React.FC = () => {
               <button
                 type="button"
                 onClick={handleAddMedication}
-                className="inline-flex items-center gap-1 text-xs text-sky-600 hover:text-sky-700 font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs text-teal-700 hover:text-teal-800 font-semibold cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Add Medication
@@ -306,39 +305,39 @@ export const WritePrescriptionModal: React.FC = () => {
 
             <div className="space-y-2">
               {medications.map((med, idx) => (
-                <div key={idx} className="flex items-center gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200">
+                <div key={idx} className="flex items-center gap-2 bg-slate-50 p-2 rounded-md border border-slate-200">
                   <input
                     type="text"
                     placeholder="Medication name (e.g. Refresh Tears 0.5%)"
                     value={med.name}
                     onChange={e => handleMedChange(idx, 'name', e.target.value)}
-                    className="flex-1 px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white"
+                    className="flex-1 px-2.5 py-1.5 text-xs rounded-md border border-slate-300 bg-white"
                   />
                   <input
                     type="text"
                     placeholder="Dosage (1 drop)"
                     value={med.dosage}
                     onChange={e => handleMedChange(idx, 'dosage', e.target.value)}
-                    className="w-24 px-2 py-1.5 text-xs rounded-lg border border-slate-300 bg-white"
+                    className="w-24 px-2 py-1.5 text-xs rounded-md border border-slate-300 bg-white"
                   />
                   <input
                     type="text"
                     placeholder="Frequency (Twice daily)"
                     value={med.frequency}
                     onChange={e => handleMedChange(idx, 'frequency', e.target.value)}
-                    className="w-28 px-2 py-1.5 text-xs rounded-lg border border-slate-300 bg-white"
+                    className="w-28 px-2 py-1.5 text-xs rounded-md border border-slate-300 bg-white"
                   />
                   <input
                     type="text"
                     placeholder="Duration (30 days)"
                     value={med.duration}
                     onChange={e => handleMedChange(idx, 'duration', e.target.value)}
-                    className="w-24 px-2 py-1.5 text-xs rounded-lg border border-slate-300 bg-white"
+                    className="w-24 px-2 py-1.5 text-xs rounded-md border border-slate-300 bg-white"
                   />
                   <button
                     type="button"
                     onClick={() => handleRemoveMedication(idx)}
-                    className="p-1.5 text-slate-400 hover:text-rose-500 rounded-lg hover:bg-slate-200 cursor-pointer"
+                    className="p-1.5 text-slate-400 hover:text-rose-600 rounded-md hover:bg-slate-200 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -348,18 +347,18 @@ export const WritePrescriptionModal: React.FC = () => {
           </div>
 
           {/* Action buttons */}
-          <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+          <div className="flex items-center justify-between pt-4 border-t border-slate-200">
             <button
               type="button"
               onClick={() => setActiveModal(null)}
-              className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 text-sm font-medium transition cursor-pointer"
+              className="px-4 py-2 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition cursor-pointer"
             >
               Cancel
             </button>
 
             <button
               type="submit"
-              className="px-6 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 active:scale-95 text-white font-semibold text-sm shadow-md shadow-sky-600/20 transition flex items-center gap-2 cursor-pointer"
+              className="px-5 py-2.5 rounded-md bg-teal-700 hover:bg-teal-800 text-white font-semibold text-xs transition flex items-center gap-2 cursor-pointer"
             >
               <CheckCircle className="w-4 h-4" />
               <span>Issue & Link Prescription</span>
