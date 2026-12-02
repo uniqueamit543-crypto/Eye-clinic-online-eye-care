@@ -17,7 +17,7 @@ import { PaymentMethod } from '../../types';
 
 const UPI_ID = 'uniqueamit543-1@okaxis';
 const UPI_PAYEE_NAME = 'Amit Tiwari';
-const UPI_QR_IMAGE = '/assets/aistudio/my_qr_2d6f860a.jpeg';
+const UPI_QR_IMAGE = `${import.meta.env.BASE_URL}assets/aistudio/my_qr_2d6f860a.jpeg`;
 
 export const CheckoutModal: React.FC = () => {
   const {
