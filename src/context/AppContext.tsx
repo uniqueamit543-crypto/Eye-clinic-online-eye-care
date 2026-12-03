@@ -180,7 +180,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const missingDefaults = INITIAL_ACCOUNTS.filter(a => !existingIds.has(a.id));
     const merged = [...saved, ...missingDefaults];
     return merged.map(a =>
-      a.id === 'doc-4' && a.name === 'Dr. Arvind Singh'
+      a.id === 'doc-4' && (a.name === 'Dr. Arvind Singh' || a.loginId === 'doc_arvind')
         ? { ...a, loginId: 'doc_jairaj', name: 'Dr. Jairaj Shah', email: 'jairaj.shah@eyeclinic.org' }
         : a
     );
@@ -402,6 +402,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (!idMatches) return false;
       if (a.password === pass) return true;
       if (a.loginId.toLowerCase() === 'admin_master' && a.password === 'admin123' && pass === 'master@123') {
+        return true;
+      }
+      if (a.role === 'doctor' && a.password === 'doctor123' && pass === 'doctor@123') {
+        return true;
+      }
+      if (a.role === 'patient' && a.password === 'patient123' && pass === 'patient@123') {
         return true;
       }
       return false;
