@@ -124,10 +124,10 @@ const MODEL_CANDIDATES: {
   thinkingLevel: ThinkingLevel;
   timeoutMs: number;
 }[] = [
-  { model: 'gemini-3.1-flash-lite', thinkingLevel: ThinkingLevel.MINIMAL, timeoutMs: 12000 },
-  { model: 'gemini-3.1-flash-lite', thinkingLevel: ThinkingLevel.MINIMAL, timeoutMs: 12000 },
-  { model: 'gemini-4-hydrogen', thinkingLevel: ThinkingLevel.LOW, timeoutMs: 10000 },
-  { model: 'gemini-3.1-flash-lite', thinkingLevel: ThinkingLevel.MINIMAL, timeoutMs: 14000 }
+  { model: 'gemini-4-hydrogen', thinkingLevel: ThinkingLevel.LOW, timeoutMs: 12000 },
+  { model: 'gemini-3.1-flash-lite', thinkingLevel: ThinkingLevel.MINIMAL, timeoutMs: 14000 },
+  { model: 'gemini-4-hydrogen', thinkingLevel: ThinkingLevel.LOW, timeoutMs: 12000 },
+  { model: 'gemini-3.1-flash-lite', thinkingLevel: ThinkingLevel.MINIMAL, timeoutMs: 16000 }
 ];
 
 function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
@@ -248,7 +248,6 @@ async function startServer() {
       } catch (err: unknown) {
         lastError = err;
         const parsed = parseUpstreamError(err);
-        console.warn(`[chat/stream] attempt ${i + 1} (${candidate.model}) failed:`, parsed.message);
         if (clientClosed) return;
         if (emittedAny || !parsed.retryable) {
           sendEvent({ error: parsed.message });
@@ -256,9 +255,38 @@ async function startServer() {
           return;
         }
         if (i < MODEL_CANDIDATES.length - 1) {
-          const delayMs = parsed.status === 429 ? 100 : 500 * (i + 1);
+          const delayMs = parsed.status === 429 ? 150 : 600 + i * 450;
           await new Promise(resolve => setTimeout(resolve, delayMs));
         }
+      }
+    }
+
+    // Final non-streaming fallback if stream attempts hit transient busy state
+    if (!clientClosed) {
+      try {
+        const fallbackCandidate = MODEL_CANDIDATES[1];
+        const response = await withTimeout(
+          ai.models.generateContent({
+            model: fallbackCandidate.model,
+            contents,
+            config: {
+              systemInstruction,
+              thinkingConfig: { thinkingLevel: fallbackCandidate.thinkingLevel },
+              abortSignal: AbortSignal.timeout(fallbackCandidate.timeoutMs)
+            }
+          }),
+          fallbackCandidate.timeoutMs,
+          fallbackCandidate.model
+        );
+        const reply = (response.text || '').trim();
+        if (reply) {
+          sendEvent({ delta: reply });
+          sendEvent({ done: true, model: fallbackCandidate.model });
+          res.end();
+          return;
+        }
+      } catch (err: unknown) {
+        lastError = err;
       }
     }
 
@@ -319,13 +347,12 @@ async function startServer() {
       } catch (err: unknown) {
         lastError = err;
         const parsed = parseUpstreamError(err);
-        console.warn(`[chat] attempt ${i + 1} (${candidate.model}) failed:`, parsed.message);
         if (!parsed.retryable) {
           res.status(parsed.status).json({ error: parsed.message });
           return;
         }
         if (i < MODEL_CANDIDATES.length - 1) {
-          const delayMs = parsed.status === 429 ? 100 : 500 * (i + 1);
+          const delayMs = parsed.status === 429 ? 150 : 600 + i * 450;
           await new Promise(resolve => setTimeout(resolve, delayMs));
         }
       }
@@ -338,7 +365,7 @@ async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, hmr: false, ws: false },
       appType: 'spa'
     });
     app.use(vite.middlewares);
@@ -350,9 +377,25 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`EyeClinic server running on http://0.0.0.0:${PORT}`);
   });
+
+  server.on('error', (err: NodeJS.ErrnoException) => {
+    if (err.code === 'EADDRINUSE') {
+      console.error(`Port ${PORT} is already in use.`);
+    } else {
+      console.error('Server error:', err);
+    }
+    process.exit(1);
+  });
+
+  const shutdown = () => {
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 2000).unref();
+  };
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
 }
 
 startServer().catch(err => {
