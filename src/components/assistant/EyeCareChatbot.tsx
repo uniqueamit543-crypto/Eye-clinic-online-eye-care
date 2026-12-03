@@ -91,7 +91,16 @@ export const EyeCareChatbot: React.FC<EyeCareChatbotProps> = ({ compact = false 
     const q = queryText.toLowerCase();
     const lines: string[] = [];
 
-    if (q.includes('sph') || q.includes('cyl') || q.includes('axis') || q.includes('add') || q.includes('pd') || q.includes('prescription')) {
+    if (
+      q.includes('sph') ||
+      q.includes('cyl') ||
+      q.includes('axis') ||
+      q.includes('add') ||
+      q.includes('pd') ||
+      q.includes('prescription') ||
+      q.includes('power') ||
+      q.includes('number')
+    ) {
       lines.push(
         'Prescription Terms Guide:',
         '• SPH (Sphere): Main lens power in diopters. Minus (-) corrects nearsightedness (myopia); plus (+) corrects farsightedness (hyperopia).',
@@ -121,9 +130,9 @@ export const EyeCareChatbot: React.FC<EyeCareChatbotProps> = ({ compact = false 
       );
     }
 
-    if (q.includes('computer') || q.includes('strain') || q.includes('blue') || q.includes('lens') || q.includes('glare')) {
+    if (q.includes('computer') || q.includes('strain') || q.includes('blue') || q.includes('lens') || q.includes('glare') || q.includes('uv') || q.includes('progressive')) {
       lines.push(
-        'Recommended Lenses for Screen Use:',
+        'Recommended Lenses & Coatings:',
         '• Zero Power Blue-Cut (₹0 add-on) or Blue-Light + UV (+₹1,200) to filter harsh screen glare.',
         '• Standard Anti-Glare (+₹600) for clearer contrast under indoor lighting.',
         '• Thin High-Index 1.67 (+₹2,200) for higher powers, or Progressive Multifocal (+₹3,500) for near + distance.'
@@ -144,18 +153,26 @@ export const EyeCareChatbot: React.FC<EyeCareChatbotProps> = ({ compact = false 
       );
     }
 
-    if (lines.length === 0) {
-      const totalOpen = slots.reduce((sum, s) => sum + Math.max(0, s.maxCapacity - s.bookedCount), 0);
+    if (q.includes('pay') || q.includes('upi') || q.includes('cod') || q.includes('cash') || q.includes('address') || q.includes('contact') || q.includes('phone') || q.includes('help')) {
       lines.push(
-        `EyeClinic Quick Info (Noida Sector 29 · Helpline: 9540295833):`,
-        `• Doctors: ${doctors.map(d => `${d.name} (${d.shift})`).join(', ')}`,
-        `• Open Slots: ${totalOpen} spots currently open across ${slots.length} time windows`,
-        `• Eyewear Store: ${products.filter(p => p.inStock).length} frames in stock (UPI QR & Cash on Delivery supported)`,
-        'Try asking about open slots, doctors, SPH/CYL/AXIS, computer lenses, or frames under ₹3,000.'
+        'Clinic Location & Payments:',
+        '• Address: EyeClinic, Noida Sector 29 · Helpline: 9540295833',
+        '• Payments: UPI QR (GPay / PhonePe / Paytm / BHIM) and Cash on Delivery (COD).'
       );
     }
 
-    return `${lines.join('\n\n')}\n\n[Static Hosting Notice: Live Gemini AI (/api/chat) is not available on static hosting like GitHub Pages; showing verified local clinic data instead.]`;
+    if (lines.length === 0) {
+      const totalOpen = slots.reduce((sum, s) => sum + Math.max(0, s.maxCapacity - s.bookedCount), 0);
+      lines.push(
+        `EyeClinic Quick Reference (Noida Sector 29 · Helpline: 9540295833):`,
+        `• Doctors: ${doctors.map(d => `${d.name} (${d.shift})`).join(', ')}`,
+        `• Open Slots: ${totalOpen} spots currently open across ${slots.length} time windows`,
+        `• Eyewear Store: ${products.filter(p => p.inStock).length} frames in stock (UPI QR & Cash on Delivery supported)`,
+        'Ask about open slots, doctors, SPH/CYL/AXIS, computer lenses, payment options, or frames under ₹3,000.'
+      );
+    }
+
+    return lines.join('\n\n');
   };
 
   const sendMessage = async (textToSend: string) => {

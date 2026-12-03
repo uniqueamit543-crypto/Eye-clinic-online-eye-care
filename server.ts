@@ -47,37 +47,44 @@ Medical & Service Guidance Rules:
 function parseUpstreamError(err: unknown): { status: number; message: string; retryable: boolean } {
   const raw = err instanceof Error ? err.message : String(err || 'Unable to reach Gemini API.');
   let parsedMessage = raw;
+  let parsedGrpcStatus = '';
   let status = 500;
 
-  const tryParseJson = (text: string) => {
-    try {
-      const parsed = JSON.parse(text);
-      if (parsed?.error?.message) parsedMessage = String(parsed.error.message);
-      if (typeof parsed?.error?.code === 'number') status = parsed.error.code;
-    } catch {
-      const start = text.indexOf('{');
-      const end = text.lastIndexOf('}');
-      if (start !== -1 && end > start) {
-        try {
-          const parsed = JSON.parse(text.slice(start, end + 1));
-          if (parsed?.error?.message) parsedMessage = String(parsed.error.message);
-          if (typeof parsed?.error?.code === 'number') status = parsed.error.code;
-        } catch {
-          // Keep raw message
-        }
-      }
-    }
+  const extractFromObj = (parsed: unknown) => {
+    const obj = parsed as { error?: { message?: unknown; code?: unknown; status?: unknown } };
+    if (obj?.error?.message) parsedMessage = String(obj.error.message);
+    if (typeof obj?.error?.code === 'number') status = obj.error.code;
+    if (typeof obj?.error?.status === 'string') parsedGrpcStatus = obj.error.status;
   };
 
-  tryParseJson(raw);
+  try {
+    extractFromObj(JSON.parse(raw));
+  } catch {
+    const start = raw.indexOf('{');
+    const end = raw.lastIndexOf('}');
+    if (start !== -1 && end > start) {
+      try {
+        extractFromObj(JSON.parse(raw.slice(start, end + 1)));
+      } catch {
+        // Keep raw message
+      }
+    }
+  }
 
-  if (raw.includes('400') || raw.includes('API_KEY_INVALID')) status = 400;
-  else if (raw.includes('403') || raw.includes('PERMISSION_DENIED')) status = 403;
-  else if (raw.includes('404') || raw.includes('NOT_FOUND')) status = 404;
-  else if (raw.includes('429') || raw.includes('RESOURCE_EXHAUSTED')) status = 429;
-  else if (raw.includes('503') || raw.includes('UNAVAILABLE') || raw.includes('timed out')) status = 503;
+  if (parsedGrpcStatus === 'INVALID_ARGUMENT' || raw.includes('API_KEY_INVALID')) status = 400;
+  else if (parsedGrpcStatus === 'PERMISSION_DENIED' || raw.includes('PERMISSION_DENIED')) status = 403;
+  else if (parsedGrpcStatus === 'NOT_FOUND' || raw.includes('NOT_FOUND')) status = 404;
+  else if (parsedGrpcStatus === 'RESOURCE_EXHAUSTED' || raw.includes('RESOURCE_EXHAUSTED')) status = 429;
+  else if (
+    parsedGrpcStatus === 'UNAVAILABLE' ||
+    raw.includes('UNAVAILABLE') ||
+    raw.includes('timed out') ||
+    raw.includes('aborted')
+  ) {
+    status = 503;
+  }
 
-  if (status === 503) {
+  if (status === 503 || status === 429) {
     parsedMessage = 'The AI model is temporarily busy due to high demand. Please retry in a moment.';
   } else if (status === 403) {
     parsedMessage = 'Gemini API access was denied. Check GEMINI_API_KEY in Settings > Secrets.';
@@ -124,11 +131,18 @@ const MODEL_CANDIDATES: {
   thinkingLevel: ThinkingLevel;
   timeoutMs: number;
 }[] = [
-  { model: 'gemini-4-hydrogen', thinkingLevel: ThinkingLevel.LOW, timeoutMs: 12000 },
+  { model: 'gemini-3.1-flash-lite', thinkingLevel: ThinkingLevel.MINIMAL, timeoutMs: 12000 },
   { model: 'gemini-3.1-flash-lite', thinkingLevel: ThinkingLevel.MINIMAL, timeoutMs: 14000 },
-  { model: 'gemini-4-hydrogen', thinkingLevel: ThinkingLevel.LOW, timeoutMs: 12000 },
+  { model: 'gemini-4-hydrogen', thinkingLevel: ThinkingLevel.LOW, timeoutMs: 10000 },
   { model: 'gemini-3.1-flash-lite', thinkingLevel: ThinkingLevel.MINIMAL, timeoutMs: 16000 }
 ];
+
+function toProxySafeStatus(status: number): number {
+  // Nginx intercepts 403 and 502/503/504 with HTML error pages; return JSON-safe statuses.
+  if (status === 403) return 400;
+  if (status === 502 || status === 503 || status === 504) return 429;
+  return status;
+}
 
 function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -168,7 +182,7 @@ async function startServer() {
   app.post('/api/chat/stream', async (req, res) => {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
-      res.status(503).json({
+      res.status(400).json({
         error: 'Gemini API key is not configured. Add GEMINI_API_KEY in Settings > Secrets to enable AI chat.'
       });
       return;
@@ -264,7 +278,7 @@ async function startServer() {
     // Final non-streaming fallback if stream attempts hit transient busy state
     if (!clientClosed) {
       try {
-        const fallbackCandidate = MODEL_CANDIDATES[1];
+        const fallbackCandidate = MODEL_CANDIDATES[0];
         const response = await withTimeout(
           ai.models.generateContent({
             model: fallbackCandidate.model,
@@ -299,7 +313,7 @@ async function startServer() {
   app.post('/api/chat', async (req, res) => {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
-      res.status(503).json({
+      res.status(400).json({
         error: 'Gemini API key is not configured. Add GEMINI_API_KEY in Settings > Secrets to enable AI chat.'
       });
       return;
@@ -348,7 +362,7 @@ async function startServer() {
         lastError = err;
         const parsed = parseUpstreamError(err);
         if (!parsed.retryable) {
-          res.status(parsed.status).json({ error: parsed.message });
+          res.status(toProxySafeStatus(parsed.status)).json({ error: parsed.message });
           return;
         }
         if (i < MODEL_CANDIDATES.length - 1) {
@@ -359,7 +373,7 @@ async function startServer() {
     }
 
     const parsed = parseUpstreamError(lastError);
-    res.status(parsed.status).json({ error: parsed.message });
+    res.status(toProxySafeStatus(parsed.status)).json({ error: parsed.message });
   });
 
   if (process.env.NODE_ENV !== 'production') {
