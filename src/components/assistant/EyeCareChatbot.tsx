@@ -87,6 +87,77 @@ export const EyeCareChatbot: React.FC<EyeCareChatbotProps> = ({ compact = false 
     ].join('\n\n');
   }, [doctors, slots, products, appointments.length, prescriptions.length, currentUser?.name, currentRole]);
 
+  const getStaticClinicReference = (queryText: string): string => {
+    const q = queryText.toLowerCase();
+    const lines: string[] = [];
+
+    if (q.includes('sph') || q.includes('cyl') || q.includes('axis') || q.includes('add') || q.includes('pd') || q.includes('prescription')) {
+      lines.push(
+        'Prescription Terms Guide:',
+        '• SPH (Sphere): Main lens power in diopters. Minus (-) corrects nearsightedness (myopia); plus (+) corrects farsightedness (hyperopia).',
+        '• CYL (Cylinder): Lens power needed to correct astigmatism caused by uneven corneal curvature.',
+        '• AXIS: Orientation angle (1° to 180°) showing where the cylinder power is positioned.',
+        '• ADD: Extra magnifying power in the lower lens for reading or near work (bifocals/progressives).',
+        '• PD (Pupillary Distance): Distance in millimeters between pupil centers so optical centers align accurately.'
+      );
+    }
+
+    if (q.includes('slot') || q.includes('appoint') || q.includes('book') || q.includes('open') || q.includes('time') || q.includes('today')) {
+      const openSlots = slots
+        .map(s => ({ ...s, open: Math.max(0, s.maxCapacity - s.bookedCount) }))
+        .filter(s => s.open > 0);
+      lines.push(
+        openSlots.length > 0
+          ? `Open Appointment Slots (${openSlots.length} available):\n` +
+              openSlots.map(s => `• ${s.shift} — ${s.time} (${s.open} of ${s.maxCapacity} open)`).join('\n')
+          : 'All current slots are full. Please check back or call 9540295833.'
+      );
+    }
+
+    if (q.includes('doctor') || q.includes('jairaj') || q.includes('abishek') || q.includes('shift') || q.includes('room')) {
+      lines.push(
+        'Clinic Doctors:\n' +
+          doctors.map(d => `• ${d.name} (${d.shift} Shift, ${d.room}) — ${d.specialty}`).join('\n')
+      );
+    }
+
+    if (q.includes('computer') || q.includes('strain') || q.includes('blue') || q.includes('lens') || q.includes('glare')) {
+      lines.push(
+        'Recommended Lenses for Screen Use:',
+        '• Zero Power Blue-Cut (₹0 add-on) or Blue-Light + UV (+₹1,200) to filter harsh screen glare.',
+        '• Standard Anti-Glare (+₹600) for clearer contrast under indoor lighting.',
+        '• Thin High-Index 1.67 (+₹2,200) for higher powers, or Progressive Multifocal (+₹3,500) for near + distance.'
+      );
+    }
+
+    if (q.includes('frame') || q.includes('glass') || q.includes('stock') || q.includes('price') || q.includes('3,000') || q.includes('3000') || q.includes('eyewear') || q.includes('buy')) {
+      const wantUnder3k = q.includes('3,000') || q.includes('3000') || q.includes('cheap') || q.includes('budget');
+      const matching = products.filter(p => p.inStock && (!wantUnder3k || p.price <= 3000));
+      lines.push(
+        matching.length > 0
+          ? `Available Frames${wantUnder3k ? ' Under ₹3,000' : ''}:\n` +
+              matching
+                .slice(0, 6)
+                .map(p => `• ${p.name} (${p.brand}, ${p.frameShape}) — ₹${p.price} (${p.stockCount} in stock)`)
+                .join('\n')
+          : 'No matching in-stock frames found right now.'
+      );
+    }
+
+    if (lines.length === 0) {
+      const totalOpen = slots.reduce((sum, s) => sum + Math.max(0, s.maxCapacity - s.bookedCount), 0);
+      lines.push(
+        `EyeClinic Quick Info (Noida Sector 29 · Helpline: 9540295833):`,
+        `• Doctors: ${doctors.map(d => `${d.name} (${d.shift})`).join(', ')}`,
+        `• Open Slots: ${totalOpen} spots currently open across ${slots.length} time windows`,
+        `• Eyewear Store: ${products.filter(p => p.inStock).length} frames in stock (UPI QR & Cash on Delivery supported)`,
+        'Try asking about open slots, doctors, SPH/CYL/AXIS, computer lenses, or frames under ₹3,000.'
+      );
+    }
+
+    return `${lines.join('\n\n')}\n\n[Static Hosting Notice: Live Gemini AI (/api/chat) is not available on static hosting like GitHub Pages; showing verified local clinic data instead.]`;
+  };
+
   const sendMessage = async (textToSend: string) => {
     const trimmed = textToSend.trim();
     if (!trimmed || loading) return;
@@ -115,9 +186,10 @@ export const EyeCareChatbot: React.FC<EyeCareChatbotProps> = ({ compact = false 
     });
 
     try {
-      const baseUrl = import.meta.env.BASE_URL || '/';
-      const streamUrl = `${baseUrl}api/chat/stream`.replace(/\/{2,}/g, '/');
-      const chatUrl = `${baseUrl}api/chat`.replace(/\/{2,}/g, '/');
+      const rawBase = import.meta.env.BASE_URL || '/';
+      const apiBase = rawBase.startsWith('/') && rawBase !== '/' ? rawBase : '/';
+      const streamUrl = `${apiBase}api/chat/stream`.replace(/\/{2,}/g, '/');
+      const chatUrl = `${apiBase}api/chat`.replace(/\/{2,}/g, '/');
 
       let res = await fetch(streamUrl, {
         method: 'POST',
@@ -186,9 +258,42 @@ export const EyeCareChatbot: React.FC<EyeCareChatbotProps> = ({ compact = false 
         contentType = res.headers.get('content-type') || '';
       }
 
+      // If AI Studio preview server is warming up, wait briefly and retry once
+      if (!contentType.includes('application/json') && contentType.includes('text/html')) {
+        const htmlSnippet = await res.text();
+        if (htmlSnippet.includes('Starting Server')) {
+          await new Promise(resolve => setTimeout(resolve, 2500));
+          res = await fetch(chatUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: requestBody
+          });
+          contentType = res.headers.get('content-type') || '';
+        } else if (
+          res.status === 404 ||
+          res.status === 405 ||
+          window.location.hostname.endsWith('github.io')
+        ) {
+          const localAnswer = getStaticClinicReference(trimmed);
+          setMessages(prev =>
+            prev.map(m => (m.id === assistantId ? { ...m, content: localAnswer } : m))
+          );
+          return;
+        }
+      }
+
+      // On static hosting (e.g. GitHub Pages) where /api/chat returns 404/405 without HTML body
+      if (!contentType.includes('application/json') && (res.status === 404 || res.status === 405)) {
+        const localAnswer = getStaticClinicReference(trimmed);
+        setMessages(prev =>
+          prev.map(m => (m.id === assistantId ? { ...m, content: localAnswer } : m))
+        );
+        return;
+      }
+
       if (!contentType.includes('application/json')) {
         throw new Error(
-          'Live AI chat (/api/chat) requires the full-stack server running. Static hosting cannot execute server-side Gemini requests.'
+          'Live AI chat (/api/chat) is temporarily unreachable. Please retry in a moment.'
         );
       }
 
