@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import confetti from 'canvas-confetti';
 import {
   Role,
@@ -30,12 +30,13 @@ import {
   onSnapshot,
   setDoc,
   doc,
-  updateDoc,
+  deleteDoc,
   getDoc,
   getDocs,
   query,
   where,
-  limit
+  limit,
+  serverTimestamp
 } from 'firebase/firestore';
 import {
   db,
@@ -44,6 +45,7 @@ import {
   handleFirestoreError,
   OperationType
 } from '../lib/firebase';
+import { normalizeFirestoreData } from '../lib/dateFormat';
 import {
   signInWithPopup,
   signOut,
@@ -143,33 +145,83 @@ const safeSetStorage = (key: string, value: unknown): void => {
   }
 };
 
-const DEMO_PATIENT: User = {
-  id: 'patient-demo',
-  name: 'Aditya Sharma',
-  email: 'aditya.sharma@example.com',
-  phone: '+91 98765 43210',
-  role: 'patient',
-  dateJoined: '2026-09-12'
+const stripUndefined = <T,>(value: T): T => {
+  if (Array.isArray(value)) {
+    return value.map(item => stripUndefined(item)) as unknown as T;
+  }
+  if (value && typeof value === 'object') {
+    const proto = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) {
+      return value;
+    }
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (v !== undefined) {
+        out[k] = stripUndefined(v);
+      }
+    }
+    return out as T;
+  }
+  return value;
 };
 
-const DEMO_DOCTOR: User = {
-  id: 'doc-1',
-  name: 'Dr. Abishek Raut',
-  email: 'abishek.raut@eyeclinic.org',
-  phone: '+91 98110 54321',
-  role: 'doctor',
-  doctorSpecialty: 'Senior Consultant & Refractive Specialist',
-  doctorRoom: 'Room 102 (OPD Wing A)',
-  dateJoined: '2024-03-01'
+const resolveProductWithAssets = (p: Product): Product => {
+  const base = INITIAL_PRODUCTS.find(ip => ip.id === p.id);
+  if (!base) return p;
+  const hasBundledOrMissingImage =
+    !p.image || p.image.startsWith('/src/') || p.image.startsWith('/assets/');
+  const image = hasBundledOrMissingImage ? base.image : p.image;
+  const galleryImages =
+    !Array.isArray(p.galleryImages) ||
+    p.galleryImages.length === 0 ||
+    p.galleryImages.some(img => !img || img.startsWith('/src/') || img.startsWith('/assets/'))
+      ? base.galleryImages
+      : p.galleryImages;
+  return { ...p, image, galleryImages };
 };
 
-const DEMO_ADMIN: User = {
-  id: 'admin-super',
-  name: 'Clinic Operations Admin',
-  email: 'admin@eyeclinic.org',
-  phone: '+91 99990 00112',
-  role: 'admin',
-  dateJoined: '2024-01-01'
+const SHIFT_ORDER: Record<TimeSlot['shift'], number> = {
+  Morning: 0,
+  Afternoon: 1,
+  Evening: 2
+};
+
+const sortSlots = (list: TimeSlot[]): TimeSlot[] =>
+  [...list].sort((a, b) => {
+    const shiftDiff = (SHIFT_ORDER[a.shift] ?? 9) - (SHIFT_ORDER[b.shift] ?? 9);
+    if (shiftDiff !== 0) return shiftDiff;
+    return a.id.localeCompare(b.id);
+  });
+
+const getTimestampMs = (val?: string): number => {
+  if (!val) return 0;
+  const ms = Date.parse(val);
+  return Number.isNaN(ms) ? 0 : ms;
+};
+
+const normalizeDoctorRecord = (d: Doctor): Doctor =>
+  d.id === 'doc-4' && d.name === 'Dr. Arvind Singh'
+    ? { ...d, name: 'Dr. Jairaj Shah' }
+    : d;
+
+const normalizeAccountRecord = (a: UserAccount): UserAccount =>
+  a.id === 'doc-4' && (a.name === 'Dr. Arvind Singh' || a.loginId === 'doc_arvind')
+    ? { ...a, loginId: 'doc_jairaj', name: 'Dr. Jairaj Shah', email: 'jairaj.shah@eyeclinic.org' }
+    : a;
+
+const writeFirestoreDoc = (
+  colName: string,
+  id: string,
+  data: Record<string, unknown>,
+  merge = true
+): Promise<void> => {
+  const payload = stripUndefined({
+    ...data,
+    updatedAt: serverTimestamp()
+  });
+  return setDoc(doc(db, colName, id), payload, { merge }).catch(err => {
+    handleFirestoreError(err, OperationType.WRITE, `${colName}/${id}`);
+  });
 };
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -258,6 +310,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [selectedAppointmentForRx, setSelectedAppointmentForRx] = useState<Appointment | null>(null);
   const [toast, setToast] = useState<ToastNotification | null>(null);
+  const seededCollectionsRef = useRef<Set<string>>(new Set());
 
   // Sync to local storage
   useEffect(() => {
@@ -308,18 +361,155 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     safeSetStorage('eyeclinic_auth_session_v9', isAuthenticated);
   }, [isAuthenticated]);
 
-  // Real-time Firestore synchronizers
+  // Real-time Firestore synchronizers for all 8 clinic collections
   useEffect(() => {
+    const defaultAccountIds = new Set(INITIAL_ACCOUNTS.map(a => a.id));
+
+    const unsubUsers = onSnapshot(
+      collection(db, 'users'),
+      (snapshot) => {
+        const docs = snapshot.docs.map(d => normalizeFirestoreData(d.data() as Record<string, any>));
+        const hasAnyDefaultAccount = docs.some(d => defaultAccountIds.has(d.id));
+
+        if ((snapshot.empty || !hasAnyDefaultAccount) && !seededCollectionsRef.current.has('users')) {
+          seededCollectionsRef.current.add('users');
+          INITIAL_ACCOUNTS.forEach(acc => {
+            void writeFirestoreDoc('users', acc.id, {
+              ...acc,
+              dateJoined: acc.dateCreated
+            });
+          });
+        }
+
+        if (!snapshot.empty) {
+          setAccounts(prev => {
+            const prevById = new Map(prev.map(a => [a.id, a]));
+            const syncedMap = new Map<string, UserAccount>();
+
+            // Keep unseeded defaults locally until Firestore confirms them
+            if (!hasAnyDefaultAccount) {
+              INITIAL_ACCOUNTS.forEach(acc => syncedMap.set(acc.id, acc));
+            }
+
+            docs.forEach(raw => {
+              const id = String(raw.id || '');
+              if (!id) return;
+              const existing = prevById.get(id) || INITIAL_ACCOUNTS.find(a => a.id === id);
+              const merged = normalizeAccountRecord({
+                ...(existing || {}),
+                ...raw,
+                id,
+                loginId: String(raw.loginId || existing?.loginId || raw.email || id),
+                password: String(raw.password ?? existing?.password ?? ''),
+                name: String(raw.name || existing?.name || 'User'),
+                email: String(raw.email || existing?.email || ''),
+                phone: String(raw.phone || existing?.phone || ''),
+                role: (raw.role || existing?.role || 'patient') as Role,
+                dateCreated: String(raw.dateCreated || raw.dateJoined || existing?.dateCreated || new Date().toISOString())
+              });
+              syncedMap.set(id, merged);
+            });
+
+            return Array.from(syncedMap.values()).sort(
+              (a, b) => getTimestampMs(b.dateCreated) - getTimestampMs(a.dateCreated)
+            );
+          });
+        }
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.GET, 'users');
+      }
+    );
+
+    const unsubDoctors = onSnapshot(
+      collection(db, 'doctors'),
+      (snapshot) => {
+        if (snapshot.empty) {
+          if (!seededCollectionsRef.current.has('doctors')) {
+            seededCollectionsRef.current.add('doctors');
+            INITIAL_DOCTORS.forEach(doctorItem => {
+              void writeFirestoreDoc('doctors', doctorItem.id, doctorItem as unknown as Record<string, unknown>);
+            });
+          }
+          return;
+        }
+        const list = snapshot.docs.map(docSnap =>
+          normalizeDoctorRecord(normalizeFirestoreData(docSnap.data() as Doctor))
+        );
+        list.sort((a, b) => a.id.localeCompare(b.id));
+        setDoctors(list);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.GET, 'doctors');
+      }
+    );
+
+    const unsubSlots = onSnapshot(
+      collection(db, 'slots'),
+      (snapshot) => {
+        if (snapshot.empty) {
+          if (!seededCollectionsRef.current.has('slots')) {
+            seededCollectionsRef.current.add('slots');
+            INITIAL_SLOTS.forEach(slotItem => {
+              void writeFirestoreDoc('slots', slotItem.id, slotItem as unknown as Record<string, unknown>);
+            });
+          }
+          return;
+        }
+        const list = snapshot.docs.map(docSnap =>
+          normalizeFirestoreData(docSnap.data() as TimeSlot)
+        );
+        setSlots(sortSlots(list));
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.GET, 'slots');
+      }
+    );
+
+    const unsubProducts = onSnapshot(
+      collection(db, 'products'),
+      (snapshot) => {
+        if (snapshot.empty) {
+          if (!seededCollectionsRef.current.has('products')) {
+            seededCollectionsRef.current.add('products');
+            INITIAL_PRODUCTS.forEach(productItem => {
+              void writeFirestoreDoc('products', productItem.id, productItem as unknown as Record<string, unknown>);
+            });
+          }
+          return;
+        }
+        const list = snapshot.docs.map(docSnap =>
+          resolveProductWithAssets(normalizeFirestoreData(docSnap.data() as Product))
+        );
+        list.sort((a, b) => a.id.localeCompare(b.id));
+        setProducts(list);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.GET, 'products');
+      }
+    );
+
     const unsubAppointments = onSnapshot(
       collection(db, 'appointments'),
       (snapshot) => {
-        if (!snapshot.empty) {
-          const list: Appointment[] = [];
-          snapshot.forEach(docSnap => {
-            list.push(docSnap.data() as Appointment);
-          });
-          setAppointments(list);
+        if (snapshot.empty) {
+          if (!seededCollectionsRef.current.has('appointments')) {
+            seededCollectionsRef.current.add('appointments');
+            INITIAL_APPOINTMENTS.forEach(apt => {
+              void writeFirestoreDoc('appointments', apt.id, apt as unknown as Record<string, unknown>);
+            });
+          }
+          return;
         }
+        const list = snapshot.docs.map(docSnap =>
+          normalizeFirestoreData(docSnap.data() as Appointment)
+        );
+        list.sort(
+          (a, b) =>
+            (getTimestampMs(b.createdAt) || getTimestampMs(b.date)) -
+            (getTimestampMs(a.createdAt) || getTimestampMs(a.date))
+        );
+        setAppointments(list);
       },
       (error) => {
         handleFirestoreError(error, OperationType.GET, 'appointments');
@@ -329,13 +519,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const unsubPrescriptions = onSnapshot(
       collection(db, 'prescriptions'),
       (snapshot) => {
-        if (!snapshot.empty) {
-          const list: Prescription[] = [];
-          snapshot.forEach(docSnap => {
-            list.push(docSnap.data() as Prescription);
-          });
-          setPrescriptions(list);
+        if (snapshot.empty) {
+          if (!seededCollectionsRef.current.has('prescriptions')) {
+            seededCollectionsRef.current.add('prescriptions');
+            INITIAL_PRESCRIPTIONS.forEach(rx => {
+              void writeFirestoreDoc('prescriptions', rx.id, rx as unknown as Record<string, unknown>);
+            });
+          }
+          return;
         }
+        const list = snapshot.docs.map(docSnap =>
+          normalizeFirestoreData(docSnap.data() as Prescription)
+        );
+        list.sort(
+          (a, b) =>
+            getTimestampMs((b as Prescription & { createdAt?: string }).createdAt || b.date) -
+            getTimestampMs((a as Prescription & { createdAt?: string }).createdAt || a.date)
+        );
+        setPrescriptions(list);
       },
       (error) => {
         handleFirestoreError(error, OperationType.GET, 'prescriptions');
@@ -345,13 +546,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const unsubOrders = onSnapshot(
       collection(db, 'orders'),
       (snapshot) => {
-        if (!snapshot.empty) {
-          const list: Order[] = [];
-          snapshot.forEach(docSnap => {
-            list.push(docSnap.data() as Order);
-          });
-          setOrders(list);
+        if (snapshot.empty) {
+          if (!seededCollectionsRef.current.has('orders')) {
+            seededCollectionsRef.current.add('orders');
+            INITIAL_ORDERS.forEach(ord => {
+              void writeFirestoreDoc('orders', ord.id, ord as unknown as Record<string, unknown>);
+            });
+          }
+          return;
         }
+        const list = snapshot.docs.map(docSnap => {
+          const normalized = normalizeFirestoreData(docSnap.data() as Order);
+          return {
+            ...normalized,
+            items: Array.isArray(normalized.items)
+              ? normalized.items.map(it => ({
+                  ...it,
+                  product: resolveProductWithAssets(it.product)
+                }))
+              : []
+          };
+        });
+        list.sort((a, b) => getTimestampMs(b.createdAt) - getTimestampMs(a.createdAt));
+        setOrders(list);
       },
       (error) => {
         handleFirestoreError(error, OperationType.GET, 'orders');
@@ -361,13 +578,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const unsubReviews = onSnapshot(
       collection(db, 'reviews'),
       (snapshot) => {
-        if (!snapshot.empty) {
-          const list: PatientReview[] = [];
-          snapshot.forEach(docSnap => {
-            list.push(docSnap.data() as PatientReview);
-          });
-          setReviews(list);
+        if (snapshot.empty) {
+          if (!seededCollectionsRef.current.has('reviews')) {
+            seededCollectionsRef.current.add('reviews');
+            INITIAL_REVIEWS.forEach(rev => {
+              void writeFirestoreDoc('reviews', rev.id, rev as unknown as Record<string, unknown>);
+            });
+          }
+          return;
         }
+        const list = snapshot.docs.map(docSnap =>
+          normalizeFirestoreData(docSnap.data() as PatientReview)
+        );
+        list.sort((a, b) => getTimestampMs(b.date) - getTimestampMs(a.date));
+        setReviews(list);
       },
       (error) => {
         handleFirestoreError(error, OperationType.GET, 'reviews');
@@ -375,6 +599,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
 
     return () => {
+      unsubUsers();
+      unsubDoctors();
+      unsubSlots();
+      unsubProducts();
       unsubAppointments();
       unsubPrescriptions();
       unsubOrders();
@@ -461,16 +689,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return { success: false, message: `The Login ID "${accountData.loginId}" is already taken. Please choose another.` };
     }
 
+    const nowIso = new Date().toISOString();
     const newAccount: UserAccount = {
       ...accountData,
       id: `${accountData.role}-${Date.now().toString().slice(-6)}`,
       loginId: accountData.loginId.trim(),
-      dateCreated: new Date().toISOString().split('T')[0]
+      dateCreated: nowIso
     };
 
     setAccounts(prev => [newAccount, ...prev]);
 
-    // If registered as doctor, ensure doctor profile exists in roster
+    // If registered as doctor, ensure doctor profile exists in roster & Firestore
     if (newAccount.role === 'doctor') {
       const docExists = doctors.some(d => d.id === newAccount.id || d.name.toLowerCase() === newAccount.name.toLowerCase());
       if (!docExists) {
@@ -488,6 +717,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           bio: 'Clinical optometrist & vision care specialist.'
         };
         setDoctors(prev => [...prev, newDoc]);
+        void writeFirestoreDoc('doctors', newDoc.id, newDoc as unknown as Record<string, unknown>);
       }
     }
 
@@ -505,16 +735,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setActiveView('admin-panel');
     }
 
-    // Persist profile to Firestore users collection
-    setDoc(doc(db, 'users', newAccount.id), {
-      id: newAccount.id,
-      name: newAccount.name,
-      email: newAccount.email,
-      phone: newAccount.phone,
-      role: newAccount.role,
+    // Persist full profile to Firestore users collection in real time
+    void writeFirestoreDoc('users', newAccount.id, {
+      ...newAccount,
       dateJoined: newAccount.dateCreated
-    }).catch(err => {
-      console.warn('Could not sync new account to Firestore:', err);
     });
 
     showToast('success', 'Account Registered', `Account created! Login ID: "${newAccount.loginId}".`);
@@ -531,14 +755,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return { success: false, message: `Login ID "${accountData.loginId}" already exists.` };
     }
 
+    const nowIso = new Date().toISOString();
     const newAccount: UserAccount = {
       ...accountData,
       id: `${accountData.role}-${Date.now().toString().slice(-6)}`,
       loginId: accountData.loginId.trim(),
-      dateCreated: new Date().toISOString().split('T')[0]
+      dateCreated: nowIso
     };
 
     setAccounts(prev => [newAccount, ...prev]);
+    void writeFirestoreDoc('users', newAccount.id, {
+      ...newAccount,
+      dateJoined: newAccount.dateCreated
+    });
 
     if (newAccount.role === 'doctor') {
       const newDoc: Doctor = {
@@ -555,6 +784,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         bio: 'Hospital appointed clinical staff.'
       };
       setDoctors(prev => [...prev, newDoc]);
+      void writeFirestoreDoc('doctors', newDoc.id, newDoc as unknown as Record<string, unknown>);
     }
 
     showToast('success', 'Account Created', `Created ${newAccount.role} Login ID: "${newAccount.loginId}" with password.`);
@@ -567,22 +797,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return;
     }
     setAccounts(prev => prev.filter(a => a.id !== accountId));
+    deleteDoc(doc(db, 'users', accountId)).catch(err => {
+      handleFirestoreError(err, OperationType.DELETE, `users/${accountId}`);
+    });
     showToast('info', 'Account Removed', 'User login credentials deleted.');
   };
 
   const resetPassword = (accountId: string, newPass: string) => {
+    const existing = accounts.find(a => a.id === accountId);
     setAccounts(prev => prev.map(a => a.id === accountId ? { ...a, password: newPass } : a));
     if (currentUser.id === accountId) {
       setCurrentUser(prev => ({ ...prev, password: newPass }));
+    }
+    if (existing) {
+      void writeFirestoreDoc('users', accountId, {
+        ...existing,
+        password: newPass
+      });
     }
     showToast('success', 'Password Updated', 'Password successfully changed and saved.');
   };
 
   const updateProfile = (accountId: string, updates: Partial<UserAccount>) => {
+    const existing = accounts.find(a => a.id === accountId);
     setAccounts(prev => prev.map(a => a.id === accountId ? { ...a, ...updates } : a));
     if (currentUser.id === accountId) {
       setCurrentUser(prev => ({ ...prev, ...updates }));
     }
+    const baseName = updates.name ?? existing?.name ?? currentUser.name ?? '';
+    const baseEmail = updates.email ?? existing?.email ?? currentUser.email ?? '';
+    void writeFirestoreDoc('users', accountId, {
+      ...(existing || {}),
+      ...updates,
+      id: accountId,
+      name: baseName,
+      email: baseEmail
+    });
     showToast('success', 'Profile Updated', 'Account details have been refreshed.');
   };
 
@@ -597,19 +847,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const userDocRef = doc(db, 'users', fbUser.uid);
           const snap = await getDoc(userDocRef);
           if (snap.exists()) {
-            const data = snap.data() as User;
+            const data = normalizeFirestoreData(snap.data() as User);
             setCurrentUser(data);
             setCurrentRole(data.role || 'patient');
           } else {
+            const nowIso = new Date().toISOString();
             const newUser: User = {
               id: fbUser.uid,
               name: fbUser.displayName || 'Patient',
               email: fbUser.email || '',
               phone: fbUser.phoneNumber || '',
               role: 'patient',
-              dateJoined: new Date().toISOString().split('T')[0]
+              dateJoined: nowIso
             };
-            await setDoc(userDocRef, newUser);
+            await writeFirestoreDoc('users', fbUser.uid, { ...newUser, dateCreated: nowIso });
             setCurrentUser(newUser);
             setCurrentRole('patient');
           }
@@ -632,17 +883,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const snap = await getDoc(userRef);
       let profile: User;
       if (snap.exists()) {
-        profile = snap.data() as User;
+        profile = normalizeFirestoreData(snap.data() as User);
       } else {
+        const nowIso = new Date().toISOString();
         profile = {
           id: uid,
           name: res.user.displayName || 'Patient',
           email: res.user.email || '',
           phone: res.user.phoneNumber || '',
           role: 'patient',
-          dateJoined: new Date().toISOString().split('T')[0]
+          dateJoined: nowIso
         };
-        await setDoc(userRef, profile);
+        await writeFirestoreDoc('users', uid, { ...profile, dateCreated: nowIso });
       }
       const role = profile.role || 'patient';
       setCurrentUser(profile);
@@ -679,6 +931,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       }
 
+      const nowIso = new Date().toISOString();
       const userProfile: User = {
         id: uid,
         name: data.name.trim(),
@@ -687,11 +940,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         role: 'patient',
         patientAge: data.age,
         patientGender: data.gender,
-        dateJoined: new Date().toISOString().split('T')[0]
+        dateJoined: nowIso
       };
 
       // Store in Firestore users collection
-      await setDoc(doc(db, 'users', uid), userProfile);
+      await writeFirestoreDoc('users', uid, { ...userProfile, dateCreated: nowIso });
       setCurrentUser(userProfile);
       setCurrentRole('patient');
       setIsAuthenticated(true);
@@ -717,7 +970,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
           const snap = await getDoc(doc(db, 'users', cred.user.uid));
           if (snap.exists()) {
-            foundUser = snap.data() as User;
+            foundUser = normalizeFirestoreData(snap.data() as User);
           }
         } catch (authErr: any) {
           console.warn('Firebase Sign In check:', authErr.message);
@@ -729,7 +982,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const q = query(collection(db, 'users'), where('email', '==', cleanEmail), limit(1));
           const qSnap = await getDocs(q);
           if (!qSnap.empty) {
-            foundUser = qSnap.docs[0].data() as User;
+            foundUser = normalizeFirestoreData(qSnap.docs[0].data() as User);
           }
         } catch (queryErr) {
           console.warn('Firestore user search notice:', queryErr);
@@ -749,15 +1002,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       } else {
         // Create user record in Firestore
         const newUid = `usr-${Date.now()}`;
+        const nowIso = new Date().toISOString();
         const newUserProfile: User = {
           id: newUid,
           name: cleanEmail.split('@')[0],
           email: cleanEmail,
           phone: '',
           role: 'patient',
-          dateJoined: new Date().toISOString().split('T')[0]
+          dateJoined: nowIso
         };
-        await setDoc(doc(db, 'users', newUid), newUserProfile);
+        await writeFirestoreDoc('users', newUid, { ...newUserProfile, dateCreated: nowIso });
         setCurrentUser(newUserProfile);
         setCurrentRole('patient');
         setIsAuthenticated(true);
@@ -836,25 +1090,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const newAppointment: Appointment = {
       ...data,
-      id: `apt-${Date.now().toString().slice(-4)}`,
-      createdAt: new Date().toISOString().split('T')[0],
+      id: `apt-${Date.now().toString().slice(-6)}`,
+      createdAt: new Date().toISOString(),
       status: 'pending'
     };
 
     setAppointments(prev => [newAppointment, ...prev]);
 
-    // Persist to Firestore
-    setDoc(doc(db, 'appointments', newAppointment.id), newAppointment).catch(err => {
-      console.warn('Could not sync appointment to Firestore:', err);
-    });
+    // Persist appointment in real time to Firestore
+    void writeFirestoreDoc('appointments', newAppointment.id, newAppointment as unknown as Record<string, unknown>);
 
-    // Update slots booked count dynamically
-    setSlots(prev => prev.map(s => {
-      if (s.time === data.timeSlot && s.shift === data.shift) {
-        return { ...s, bookedCount: Math.min(s.maxCapacity, s.bookedCount + 1) };
-      }
-      return s;
-    }));
+    // Update slots booked count dynamically and persist to Firestore
+    if (matchedSlot) {
+      const updatedSlot: TimeSlot = {
+        ...matchedSlot,
+        bookedCount: Math.min(matchedSlot.maxCapacity, matchedSlot.bookedCount + 1)
+      };
+      setSlots(prev => prev.map(s => (s.id === matchedSlot.id ? updatedSlot : s)));
+      void writeFirestoreDoc('slots', matchedSlot.id, updatedSlot as unknown as Record<string, unknown>);
+    }
 
     try {
       confetti({
@@ -876,37 +1130,50 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateAppointmentStatus = (id: string, status: AppointmentStatus) => {
+    const existing = appointments.find(apt => apt.id === id);
     setAppointments(prev =>
       prev.map(apt => (apt.id === id ? { ...apt, status } : apt))
     );
-    // Update in Firestore
-    updateDoc(doc(db, 'appointments', id), { status }).catch(err => {
-      console.warn('Could not update appointment status in Firestore:', err);
-    });
+    void writeFirestoreDoc(
+      'appointments',
+      id,
+      existing ? { ...existing, status } : { status }
+    );
     showToast('info', 'Status Updated', `Appointment ${id} marked as ${status}`);
   };
 
   const assignDoctorToAppointment = (appointmentId: string, doctorId: string) => {
-    const doc = doctors.find(d => d.id === doctorId);
-    if (!doc) return;
+    const selectedDoctor = doctors.find(d => d.id === doctorId);
+    if (!selectedDoctor) return;
+    const existing = appointments.find(apt => apt.id === appointmentId);
+    const updates = {
+      doctorId: selectedDoctor.id,
+      doctorName: selectedDoctor.name,
+      doctorSpecialty: selectedDoctor.specialty
+    };
     setAppointments(prev =>
       prev.map(apt =>
-        apt.id === appointmentId
-          ? { ...apt, doctorId: doc.id, doctorName: doc.name, doctorSpecialty: doc.specialty }
-          : apt
+        apt.id === appointmentId ? { ...apt, ...updates } : apt
       )
     );
-    showToast('success', 'Doctor Reassigned', `Assigned ${doc.name} to appointment.`);
+    void writeFirestoreDoc(
+      'appointments',
+      appointmentId,
+      existing ? { ...existing, ...updates } : updates
+    );
+    showToast('success', 'Doctor Reassigned', `Assigned ${selectedDoctor.name} to appointment.`);
   };
 
   // Doctors
   const addDoctor = (doctor: Doctor) => {
     setDoctors(prev => [...prev, doctor]);
+    void writeFirestoreDoc('doctors', doctor.id, doctor as unknown as Record<string, unknown>);
     showToast('success', 'Doctor Added', `${doctor.name} added to EyeClinic team.`);
   };
 
   const updateDoctor = (doctor: Doctor) => {
     setDoctors(prev => prev.map(d => (d.id === doctor.id ? doctor : d)));
+    void writeFirestoreDoc('doctors', doctor.id, doctor as unknown as Record<string, unknown>);
     showToast('info', 'Doctor Profile Updated', `${doctor.name} profile saved.`);
   };
 
@@ -920,13 +1187,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setPrescriptions(prev => [newRx, ...prev]);
 
-    // Persist to Firestore
-    setDoc(doc(db, 'prescriptions', newRx.id), newRx).catch(err => {
-      console.warn('Could not sync prescription to Firestore:', err);
+    // Persist to Firestore with real-time createdAt timestamp
+    void writeFirestoreDoc('prescriptions', newRx.id, {
+      ...newRx,
+      createdAt: new Date().toISOString()
     });
 
     // Also mark associated appointment as completed and link Rx
     if (data.appointmentId) {
+      const existingApt = appointments.find(apt => apt.id === data.appointmentId);
       setAppointments(prev =>
         prev.map(apt =>
           apt.id === data.appointmentId
@@ -934,12 +1203,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             : apt
         )
       );
-      updateDoc(doc(db, 'appointments', data.appointmentId), {
-        status: 'completed',
-        prescriptionId: newRxId
-      }).catch(err => {
-        console.warn('Could not update appointment status in Firestore:', err);
-      });
+      void writeFirestoreDoc(
+        'appointments',
+        data.appointmentId,
+        existingApt
+          ? { ...existingApt, status: 'completed', prescriptionId: newRxId }
+          : { status: 'completed', prescriptionId: newRxId }
+      );
     }
 
     try {
@@ -958,21 +1228,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Products
   const addProduct = (product: Product) => {
     setProducts(prev => [product, ...prev]);
+    void writeFirestoreDoc('products', product.id, product as unknown as Record<string, unknown>);
     showToast('success', 'Frame Added', `${product.name} added to catalogue.`);
   };
 
   const updateProductStock = (id: string, newStock: number) => {
+    const safeStock = Math.max(0, newStock);
+    const existing = products.find(p => p.id === id);
     setProducts(prev =>
       prev.map(p =>
-        p.id === id ? { ...p, stockCount: newStock, inStock: newStock > 0 } : p
+        p.id === id ? { ...p, stockCount: safeStock, inStock: safeStock > 0 } : p
       )
+    );
+    void writeFirestoreDoc(
+      'products',
+      id,
+      existing
+        ? { ...existing, stockCount: safeStock, inStock: safeStock > 0 }
+        : { stockCount: safeStock, inStock: safeStock > 0 }
     );
     showToast('info', 'Stock Updated', `Inventory updated for item.`);
   };
 
   const updateProductPrice = (id: string, newPrice: number) => {
+    const safePrice = Math.max(0, newPrice);
+    const existing = products.find(p => p.id === id);
     setProducts(prev =>
-      prev.map(p => (p.id === id ? { ...p, price: newPrice } : p))
+      prev.map(p => (p.id === id ? { ...p, price: safePrice } : p))
+    );
+    void writeFirestoreDoc(
+      'products',
+      id,
+      existing ? { ...existing, price: safePrice } : { price: safePrice }
     );
     showToast('info', 'Price Updated', `Price updated.`);
   };
@@ -1045,19 +1332,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const newOrderNumber = `EYE-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
     const newOrder: Order = {
       ...orderData,
-      id: `ord-${Date.now().toString().slice(-4)}`,
+      id: `ord-${Date.now().toString().slice(-6)}`,
       orderNumber: newOrderNumber,
       orderStatus: 'Confirmed',
-      createdAt: new Date().toISOString().split('T')[0]
+      createdAt: new Date().toISOString()
     };
 
     setOrders(prev => [newOrder, ...prev]);
     clearCart();
 
-    // Persist to Firestore
-    setDoc(doc(db, 'orders', newOrder.id), newOrder).catch(err => {
-      console.warn('Could not sync order to Firestore:', err);
+    // Persist order in real time to Firestore
+    void writeFirestoreDoc('orders', newOrder.id, newOrder as unknown as Record<string, unknown>);
+
+    // Decrement purchased inventory in state & Firestore
+    const qtyByProduct = new Map<string, number>();
+    orderData.items.forEach(item => {
+      qtyByProduct.set(
+        item.product.id,
+        (qtyByProduct.get(item.product.id) || 0) + item.quantity
+      );
     });
+    if (qtyByProduct.size > 0) {
+      setProducts(prev =>
+        prev.map(p => {
+          const orderedQty = qtyByProduct.get(p.id);
+          if (!orderedQty) return p;
+          const nextStock = Math.max(0, p.stockCount - orderedQty);
+          const updatedProduct: Product = {
+            ...p,
+            stockCount: nextStock,
+            inStock: nextStock > 0
+          };
+          void writeFirestoreDoc('products', p.id, updatedProduct as unknown as Record<string, unknown>);
+          return updatedProduct;
+        })
+      );
+    }
 
     try {
       confetti({
@@ -1074,13 +1384,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateOrderStatus = (orderId: string, status: OrderStatus) => {
+    const existing = orders.find(o => o.id === orderId);
     setOrders(prev =>
       prev.map(o => (o.id === orderId ? { ...o, orderStatus: status } : o))
     );
-    // Update in Firestore
-    updateDoc(doc(db, 'orders', orderId), { orderStatus: status }).catch(err => {
-      console.warn('Could not update order in Firestore:', err);
-    });
+    void writeFirestoreDoc(
+      'orders',
+      orderId,
+      existing ? { ...existing, orderStatus: status } : { orderStatus: status }
+    );
     showToast('info', 'Order Updated', `Order ${orderId} status set to ${status}.`);
   };
 
@@ -1088,28 +1400,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const addReview = (review: Omit<PatientReview, 'id' | 'date' | 'approved'>) => {
     const newReview: PatientReview = {
       ...review,
-      id: `rev-${Date.now().toString().slice(-4)}`,
-      date: new Date().toISOString().split('T')[0],
+      id: `rev-${Date.now().toString().slice(-6)}`,
+      date: new Date().toISOString(),
       approved: true // default approved in prototype
     };
     setReviews(prev => [newReview, ...prev]);
 
-    // Persist to Firestore
-    setDoc(doc(db, 'reviews', newReview.id), newReview).catch(err => {
-      console.warn('Could not sync review to Firestore:', err);
-    });
+    void writeFirestoreDoc('reviews', newReview.id, newReview as unknown as Record<string, unknown>);
 
     showToast('success', 'Review Submitted', 'Thank you for your valuable feedback!');
   };
 
   const moderateReview = (id: string, approved: boolean, featured = false) => {
+    const existing = reviews.find(r => r.id === id);
     setReviews(prev =>
       prev.map(r => (r.id === id ? { ...r, approved, featured } : r))
     );
-    // Update in Firestore
-    updateDoc(doc(db, 'reviews', id), { approved, featured }).catch(err => {
-      console.warn('Could not moderate review in Firestore:', err);
-    });
+    void writeFirestoreDoc(
+      'reviews',
+      id,
+      existing ? { ...existing, approved, featured } : { approved, featured }
+    );
     showToast('info', 'Review Moderated', `Review visibility updated.`);
   };
 

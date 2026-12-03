@@ -9,6 +9,7 @@ import {
   Star
 } from 'lucide-react';
 import { Prescription } from '../../types';
+import { formatRealTimeDateTime } from '../../lib/dateFormat';
 
 export const PatientDashboard: React.FC = () => {
   const {
@@ -243,7 +244,7 @@ export const PatientDashboard: React.FC = () => {
                 <div className="flex items-start justify-between border-b border-slate-100 pb-3">
                   <div>
                     <p className="text-xs font-mono text-slate-500">
-                      {rx.id} · Issued {rx.date}
+                      {rx.id} · Issued {formatRealTimeDateTime(rx.date)}
                     </p>
                     <h3 className="text-base font-semibold text-slate-900 mt-1">{rx.doctorName}</h3>
                     <p className="text-xs text-slate-500">{rx.doctorDegree}</p>
@@ -379,7 +380,7 @@ export const PatientDashboard: React.FC = () => {
                   <div>
                     <span className="text-xs font-mono font-semibold text-slate-900">{order.orderNumber}</span>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Placed {order.createdAt} · {order.paymentMethod} ({order.paymentStatus})
+                      Placed {formatRealTimeDateTime(order.createdAt)} · {order.paymentMethod} ({order.paymentStatus})
                     </p>
                   </div>
 
@@ -439,7 +440,7 @@ export const PatientDashboard: React.FC = () => {
               </div>
               <div className="text-right font-mono tabular-nums">
                 <span className="text-xs font-semibold text-slate-900 block">{selectedRxForPrint.id}</span>
-                <span className="text-xs text-slate-500">{selectedRxForPrint.date}</span>
+                <span className="text-xs text-slate-500">{formatRealTimeDateTime(selectedRxForPrint.date)}</span>
               </div>
             </div>
 

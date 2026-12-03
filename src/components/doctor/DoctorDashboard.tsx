@@ -6,6 +6,7 @@ import {
   Search
 } from 'lucide-react';
 import { Appointment } from '../../types';
+import { formatRealTimeDateTime } from '../../lib/dateFormat';
 
 export const DoctorDashboard: React.FC = () => {
   const {
@@ -207,7 +208,7 @@ export const DoctorDashboard: React.FC = () => {
               <div className="flex items-start justify-between border-b border-slate-100 pb-3">
                 <div>
                   <p className="text-xs font-mono text-slate-500">
-                    {rx.id} · Issued {rx.date}
+                    {rx.id} · Issued {formatRealTimeDateTime(rx.date)}
                   </p>
                   <h4 className="text-sm font-semibold text-slate-900 mt-1">{rx.patientName}</h4>
                 </div>

@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { SafeImage } from '../common/SafeImage';
 import { Plus } from 'lucide-react';
 import { OrderStatus, Doctor, Product, ShiftType } from '../../types';
+import { formatRealTimeDateTime } from '../../lib/dateFormat';
 import eyewearWayfarerImg from '../../assets/images/eyewear_wayfarer_sun_1794591465561.jpg';
 
 export const AdminDashboard: React.FC = () => {
@@ -491,7 +492,7 @@ export const AdminDashboard: React.FC = () => {
                   <tr key={order.id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="py-3 px-4 font-mono tabular-nums">
                       <span className="font-semibold text-slate-900 block">{order.orderNumber}</span>
-                      <span className="text-[11px] text-slate-400">{order.createdAt}</span>
+                      <span className="text-[11px] text-slate-400">{formatRealTimeDateTime(order.createdAt)}</span>
                     </td>
 
                     <td className="py-3 px-4">
@@ -645,7 +646,7 @@ export const AdminDashboard: React.FC = () => {
                   </div>
                   <p className="text-xs text-slate-600">"{rev.comment}"</p>
                   <p className="text-[11px] text-slate-400">
-                    {rev.service} · {rev.date}
+                    {rev.service} · {formatRealTimeDateTime(rev.date)}
                   </p>
                 </div>
 

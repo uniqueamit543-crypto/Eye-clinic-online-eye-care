@@ -32,7 +32,42 @@ service cloud.firestore {
       allow list: if true;
       allow create, update: if isValidId(userId)
         && incoming().name is string && incoming().name.size() <= 100
-        && incoming().email is string && incoming().email.size() <= 100;
+        && incoming().email is string && incoming().email.size() <= 100
+        && (!('role' in incoming()) || incoming().role in ['patient', 'doctor', 'admin']);
+      allow delete: if isValidId(userId);
+    }
+
+    // Doctors Collection
+    match /doctors/{doctorId} {
+      allow get: if isValidId(doctorId);
+      allow list: if true;
+      allow create, update: if isValidId(doctorId)
+        && incoming().name is string && incoming().name.size() <= 100
+        && incoming().specialty is string && incoming().specialty.size() <= 160
+        && incoming().shift in ['Morning', 'Afternoon', 'Evening'];
+    }
+
+    // Time Slots Collection
+    match /slots/{slotId} {
+      allow get: if isValidId(slotId);
+      allow list: if true;
+      allow create, update: if isValidId(slotId)
+        && incoming().time is string && incoming().time.size() <= 40
+        && incoming().shift in ['Morning', 'Afternoon', 'Evening']
+        && incoming().maxCapacity is number && incoming().maxCapacity >= 1 && incoming().maxCapacity <= 50
+        && incoming().bookedCount is number && incoming().bookedCount >= 0 && incoming().bookedCount <= incoming().maxCapacity;
+    }
+
+    // Eyewear Products Collection
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create, update: if isValidId(productId)
+        && incoming().name is string && incoming().name.size() <= 120
+        && incoming().brand is string && incoming().brand.size() <= 80
+        && incoming().price is number && incoming().price >= 0
+        && incoming().stockCount is number && incoming().stockCount >= 0
+        && incoming().inStock is bool;
     }
 
     // Appointments Collection
@@ -42,10 +77,10 @@ service cloud.firestore {
       allow create: if isValidId(appointmentId)
         && incoming().patientName is string && incoming().patientName.size() <= 100
         && incoming().patientPhone is string && incoming().patientPhone.size() <= 30
-        && incoming().date is string
-        && incoming().timeSlot is string
+        && incoming().date is string && incoming().date.size() <= 40
+        && incoming().timeSlot is string && incoming().timeSlot.size() <= 40
         && incoming().shift in ['Morning', 'Afternoon', 'Evening']
-        && incoming().doctorId is string
+        && incoming().doctorId is string && incoming().doctorId.size() <= 128
         && incoming().status in ['pending', 'confirmed', 'completed', 'cancelled', 'in-progress'];
       allow update: if isValidId(appointmentId)
         && incoming().status in ['pending', 'confirmed', 'completed', 'cancelled', 'in-progress'];
@@ -57,8 +92,8 @@ service cloud.firestore {
       allow list: if true;
       allow create, update: if isValidId(prescriptionId)
         && incoming().patientName is string && incoming().patientName.size() <= 100
-        && incoming().doctorId is string
-        && incoming().recommendedLens is string;
+        && incoming().doctorId is string && incoming().doctorId.size() <= 128
+        && incoming().recommendedLens is string && incoming().recommendedLens.size() <= 80;
     }
 
     // Orders Collection
@@ -68,11 +103,11 @@ service cloud.firestore {
       allow create: if isValidId(orderId)
         && incoming().customerName is string && incoming().customerName.size() <= 100
         && incoming().customerPhone is string && incoming().customerPhone.size() <= 30
-        && incoming().total is number
-        && incoming().paymentMethod is string
-        && incoming().orderStatus is string;
+        && incoming().total is number && incoming().total >= 0
+        && incoming().paymentMethod is string && incoming().paymentMethod.size() <= 40
+        && incoming().orderStatus is string && incoming().orderStatus.size() <= 40;
       allow update: if isValidId(orderId)
-        && incoming().orderStatus is string;
+        && incoming().orderStatus is string && incoming().orderStatus.size() <= 40;
     }
 
     // Reviews Collection
