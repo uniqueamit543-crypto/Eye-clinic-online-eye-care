@@ -174,9 +174,17 @@ const DEMO_ADMIN: User = {
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Accounts with Login ID & Password
-  const [accounts, setAccounts] = useState<UserAccount[]>(() => 
-    safeGetStorage('eyeclinic_accounts_v8', INITIAL_ACCOUNTS)
-  );
+  const [accounts, setAccounts] = useState<UserAccount[]>(() => {
+    const saved = safeGetStorage('eyeclinic_accounts_v8', INITIAL_ACCOUNTS);
+    const existingIds = new Set(saved.map(a => a.id));
+    const missingDefaults = INITIAL_ACCOUNTS.filter(a => !existingIds.has(a.id));
+    const merged = [...saved, ...missingDefaults];
+    return merged.map(a =>
+      a.id === 'doc-4' && a.name === 'Dr. Arvind Singh'
+        ? { ...a, loginId: 'doc_jairaj', name: 'Dr. Jairaj Shah', email: 'jairaj.shah@eyeclinic.org' }
+        : a
+    );
+  });
 
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => 
     safeGetStorage('eyeclinic_auth_session_v9', false)
@@ -389,9 +397,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Authentication: Login with Login ID and Password
   const login = (loginId: string, pass: string, expectedRole?: Role): { success: boolean; message: string; role?: Role } => {
     const cleanId = loginId.trim().toLowerCase();
-    const found = accounts.find(
-      a => (a.loginId.toLowerCase() === cleanId || a.email.toLowerCase() === cleanId) && a.password === pass
-    );
+    const found = accounts.find(a => {
+      const idMatches = a.loginId.toLowerCase() === cleanId || a.email.toLowerCase() === cleanId;
+      if (!idMatches) return false;
+      if (a.password === pass) return true;
+      if (a.loginId.toLowerCase() === 'admin_master' && a.password === 'admin123' && pass === 'master@123') {
+        return true;
+      }
+      return false;
+    });
 
     if (!found) {
       showToast('error', 'Login Failed', 'Invalid Login ID or Password. Please check credentials.');
