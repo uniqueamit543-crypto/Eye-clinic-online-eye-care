@@ -112,8 +112,8 @@ interface AppContextType {
   setSelectedProduct: (product: Product | null) => void;
   selectedAppointmentForRx: Appointment | null;
   setSelectedAppointmentForRx: (apt: Appointment | null) => void;
-  activeView: 'home' | 'catalogue' | 'appointments' | 'doctor-portal' | 'admin-panel' | 'patient-portal';
-  setActiveView: (view: 'home' | 'catalogue' | 'appointments' | 'doctor-portal' | 'admin-panel' | 'patient-portal') => void;
+  activeView: 'home' | 'catalogue' | 'appointments' | 'assistant' | 'doctor-portal' | 'admin-panel' | 'patient-portal';
+  setActiveView: (view: 'home' | 'catalogue' | 'appointments' | 'assistant' | 'doctor-portal' | 'admin-panel' | 'patient-portal') => void;
   toast: ToastNotification | null;
   showToast: (type: 'success' | 'info' | 'warning' | 'error', title: string, message: string) => void;
 }
@@ -194,7 +194,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return savedUser ? savedUser.role : 'patient';
   });
 
-  const [activeView, setActiveView] = useState<'home' | 'catalogue' | 'appointments' | 'doctor-portal' | 'admin-panel' | 'patient-portal'>(() => {
+  const [activeView, setActiveView] = useState<'home' | 'catalogue' | 'appointments' | 'assistant' | 'doctor-portal' | 'admin-panel' | 'patient-portal'>(() => {
     const savedAuth = safeGetStorage('eyeclinic_auth_session_v9', false);
     const savedUser = safeGetStorage<UserAccount | null>('eyeclinic_active_user_v8', null);
     if (savedAuth && savedUser) {

@@ -14,6 +14,7 @@ import { DoctorDashboard } from './components/doctor/DoctorDashboard';
 import { AdminDashboard } from './components/admin/AdminDashboard';
 import { PatientDashboard } from './components/patient/PatientDashboard';
 import { LoginScreen } from './components/auth/LoginScreen';
+import { EyeCareChatbot } from './components/assistant/EyeCareChatbot';
 
 // Modals
 import { BookAppointmentModal } from './components/appointments/BookAppointmentModal';
@@ -44,6 +45,7 @@ const AppContent: React.FC = () => {
         {activeView === 'home' && <HomeView />}
         {activeView === 'appointments' && <AppointmentSection />}
         {activeView === 'catalogue' && <ProductCatalog />}
+        {activeView === 'assistant' && <EyeCareChatbot />}
         {activeView === 'patient-portal' && currentRole === 'patient' && <PatientDashboard />}
         {activeView === 'doctor-portal' && currentRole === 'doctor' && <DoctorDashboard />}
         {activeView === 'admin-panel' && currentRole === 'admin' && <AdminDashboard />}

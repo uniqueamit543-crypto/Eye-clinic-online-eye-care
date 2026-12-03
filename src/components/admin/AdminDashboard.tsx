@@ -108,22 +108,22 @@ export const AdminDashboard: React.FC = () => {
       </div>
 
       {/* 4-Column Flat KPI Bar */}
-      <div className="bg-white border border-slate-200 rounded-lg grid grid-cols-2 md:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
-        <div className="p-4 sm:p-5">
+      <div className="bg-white border border-slate-200 rounded-lg grid grid-cols-2 md:grid-cols-4">
+        <div className="p-4 sm:p-5 border-b border-r md:border-b-0 border-slate-200">
           <span className="text-xs font-medium text-slate-500 block">Total Revenue</span>
           <span className="text-2xl font-semibold font-mono tabular-nums text-slate-900 mt-1 block">
             ₹{totalRevenue.toLocaleString()}
           </span>
         </div>
 
-        <div className="p-4 sm:p-5">
+        <div className="p-4 sm:p-5 border-b md:border-b-0 md:border-r border-slate-200">
           <span className="text-xs font-medium text-slate-500 block">Appointments</span>
           <span className="text-2xl font-semibold font-mono tabular-nums text-slate-900 mt-1 block">
             {appointments.length}
           </span>
         </div>
 
-        <div className="p-4 sm:p-5">
+        <div className="p-4 sm:p-5 border-r border-slate-200">
           <span className="text-xs font-medium text-slate-500 block">Active Glazing Orders</span>
           <span className="text-2xl font-semibold font-mono tabular-nums text-slate-900 mt-1 block">
             {activeOrdersCount}
@@ -150,7 +150,7 @@ export const AdminDashboard: React.FC = () => {
           <button
             key={t.id}
             onClick={() => setActiveTab(t.id as any)}
-            className={`px-3.5 py-1.5 rounded text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+            className={`px-3.5 min-h-[38px] rounded text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === t.id
                 ? 'bg-white text-slate-900 shadow-xs font-semibold'
                 : 'text-slate-600 hover:text-slate-900'
@@ -194,7 +194,7 @@ export const AdminDashboard: React.FC = () => {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left border-collapse">
+            <table className="w-full min-w-[680px] text-xs text-left border-collapse">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-medium">
                 <tr>
                   <th className="py-2.5 px-4">Date & Slot</th>
@@ -407,7 +407,7 @@ export const AdminDashboard: React.FC = () => {
 
           <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left border-collapse">
+              <table className="w-full min-w-[640px] text-xs text-left border-collapse">
                 <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-medium">
                   <tr>
                     <th className="py-2.5 px-4">Frame</th>
@@ -475,7 +475,7 @@ export const AdminDashboard: React.FC = () => {
             <h2 className="font-semibold text-slate-900 text-sm">Eyewear Orders & Glazing Queue</h2>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left border-collapse">
+            <table className="w-full min-w-[680px] text-xs text-left border-collapse">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-medium">
                 <tr>
                   <th className="py-2.5 px-4">Order</th>

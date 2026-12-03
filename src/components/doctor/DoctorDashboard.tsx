@@ -74,11 +74,11 @@ export const DoctorDashboard: React.FC = () => {
       </div>
 
       {/* Tabs & Filter Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-1 p-1 bg-slate-200/70 rounded-md">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex items-center gap-1 overflow-x-auto p-1 bg-slate-200/70 rounded-md w-full md:w-fit">
           <button
             onClick={() => setActiveTab('queue')}
-            className={`px-3.5 py-1.5 rounded text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+            className={`px-3.5 min-h-[38px] rounded text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === 'queue' ? 'bg-white text-slate-900 shadow-xs font-semibold' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -87,7 +87,7 @@ export const DoctorDashboard: React.FC = () => {
 
           <button
             onClick={() => setActiveTab('prescriptions')}
-            className={`px-3.5 py-1.5 rounded text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+            className={`px-3.5 min-h-[38px] rounded text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === 'prescriptions' ? 'bg-white text-slate-900 shadow-xs font-semibold' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -96,21 +96,21 @@ export const DoctorDashboard: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="relative flex-1 sm:w-60">
+          <div className="relative flex-1 md:w-60">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search patient or service..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-md border border-slate-300 bg-white focus:border-teal-700 outline-hidden"
+              className="w-full pl-8 pr-3 min-h-[38px] text-xs rounded-md border border-slate-300 bg-white focus:border-teal-700 outline-hidden"
             />
           </div>
 
           <select
             value={filterShift}
             onChange={e => setFilterShift(e.target.value)}
-            className="px-2.5 py-1.5 text-xs rounded-md border border-slate-300 bg-white focus:border-teal-700 outline-hidden"
+            className="px-2.5 min-h-[38px] text-xs rounded-md border border-slate-300 bg-white focus:border-teal-700 outline-hidden shrink-0"
           >
             <option value="all">All Shifts</option>
             <option value="Morning">Morning</option>

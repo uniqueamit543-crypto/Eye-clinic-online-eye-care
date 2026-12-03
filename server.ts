@@ -1,0 +1,361 @@
+import express from 'express';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { GoogleGenAI, ThinkingLevel, type GenerateContentResponse } from '@google/genai';
+import 'dotenv/config';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+function resolvePort(): number {
+  const portFlagIdx = process.argv.findIndex(arg => arg === '--port' || arg === '-p');
+  if (portFlagIdx !== -1 && process.argv[portFlagIdx + 1]) {
+    const parsed = Number(process.argv[portFlagIdx + 1]);
+    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  }
+  const portEqArg = process.argv.find(arg => arg.startsWith('--port='));
+  if (portEqArg) {
+    const parsed = Number(portEqArg.split('=')[1]);
+    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  }
+  const envPort = Number(process.env.PORT);
+  if (process.env.NODE_ENV === 'production' && Number.isFinite(envPort) && envPort > 0) {
+    return envPort;
+  }
+  const defaultAppPort = Number(process.env.DEFAULT_APP_PORT);
+  if (Number.isFinite(defaultAppPort) && defaultAppPort > 0) {
+    return defaultAppPort;
+  }
+  return Number.isFinite(envPort) && envPort > 0 ? envPort : 3000;
+}
+
+const PORT = resolvePort();
+
+interface ChatMessageInput {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+const BASE_SYSTEM_INSTRUCTION = `You are the EyeClinic Patient & Optical Assistant for EyeClinic (Noida Sector 29, Helpline: 9540295833).
+Provide clear, concise, practical answers in plain language (keep answers focused and under 140 words unless the user asks for details).
+
+Medical & Service Guidance Rules:
+- Answer questions directly using the Live Clinic Snapshot provided below when answering about doctors, shifts, open slots, frame prices, or stock.
+- Explain prescription values (SPH, CYL, AXIS, ADD, PD), lens types, and frame sizing clearly.
+- Never diagnose conditions or prescribe spectacle power. Advise booking an in-person exam for clinical power checks, and urge immediate medical care for sudden vision loss, eye trauma, severe pain, or flashes/floaters.`;
+
+function parseUpstreamError(err: unknown): { status: number; message: string; retryable: boolean } {
+  const raw = err instanceof Error ? err.message : String(err || 'Unable to reach Gemini API.');
+  let parsedMessage = raw;
+  let status = 500;
+
+  const tryParseJson = (text: string) => {
+    try {
+      const parsed = JSON.parse(text);
+      if (parsed?.error?.message) parsedMessage = String(parsed.error.message);
+      if (typeof parsed?.error?.code === 'number') status = parsed.error.code;
+    } catch {
+      const start = text.indexOf('{');
+      const end = text.lastIndexOf('}');
+      if (start !== -1 && end > start) {
+        try {
+          const parsed = JSON.parse(text.slice(start, end + 1));
+          if (parsed?.error?.message) parsedMessage = String(parsed.error.message);
+          if (typeof parsed?.error?.code === 'number') status = parsed.error.code;
+        } catch {
+          // Keep raw message
+        }
+      }
+    }
+  };
+
+  tryParseJson(raw);
+
+  if (raw.includes('400') || raw.includes('API_KEY_INVALID')) status = 400;
+  else if (raw.includes('403') || raw.includes('PERMISSION_DENIED')) status = 403;
+  else if (raw.includes('404') || raw.includes('NOT_FOUND')) status = 404;
+  else if (raw.includes('429') || raw.includes('RESOURCE_EXHAUSTED')) status = 429;
+  else if (raw.includes('503') || raw.includes('UNAVAILABLE') || raw.includes('timed out')) status = 503;
+
+  if (status === 503) {
+    parsedMessage = 'The AI model is temporarily busy due to high demand. Please retry in a moment.';
+  } else if (status === 403) {
+    parsedMessage = 'Gemini API access was denied. Check GEMINI_API_KEY in Settings > Secrets.';
+  }
+
+  const retryable = status === 503 || status === 429 || status === 500;
+  return { status, message: parsedMessage, retryable };
+}
+
+function buildNormalizedMessages(body: unknown): ChatMessageInput[] {
+  const payload = (body && typeof body === 'object' ? body : {}) as {
+    messages?: unknown;
+    prompt?: unknown;
+  };
+
+  const rawMessages = Array.isArray(payload.messages) ? payload.messages : [];
+  const singlePrompt = typeof payload.prompt === 'string' ? payload.prompt.trim() : '';
+
+  if (rawMessages.length > 0) {
+    return rawMessages
+      .filter(
+        (m): m is ChatMessageInput =>
+          Boolean(m) &&
+          typeof m === 'object' &&
+          ((m as ChatMessageInput).role === 'user' || (m as ChatMessageInput).role === 'assistant') &&
+          typeof (m as ChatMessageInput).content === 'string' &&
+          (m as ChatMessageInput).content.trim().length > 0
+      )
+      .slice(-16);
+  }
+
+  return singlePrompt ? [{ role: 'user', content: singlePrompt }] : [];
+}
+
+function buildSystemInstruction(clinicContext: unknown): string {
+  if (typeof clinicContext !== 'string' || !clinicContext.trim()) {
+    return BASE_SYSTEM_INSTRUCTION;
+  }
+  return `${BASE_SYSTEM_INSTRUCTION}\n\nLive Clinic Snapshot:\n${clinicContext.trim().slice(0, 3500)}`;
+}
+
+const MODEL_CANDIDATES: {
+  model: string;
+  thinkingLevel: ThinkingLevel;
+  timeoutMs: number;
+}[] = [
+  { model: 'gemini-3.1-flash-lite', thinkingLevel: ThinkingLevel.MINIMAL, timeoutMs: 12000 },
+  { model: 'gemini-3.1-flash-lite', thinkingLevel: ThinkingLevel.MINIMAL, timeoutMs: 12000 },
+  { model: 'gemini-4-hydrogen', thinkingLevel: ThinkingLevel.LOW, timeoutMs: 10000 },
+  { model: 'gemini-3.1-flash-lite', thinkingLevel: ThinkingLevel.MINIMAL, timeoutMs: 14000 }
+];
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    promise.finally(() => {
+      if (timer) clearTimeout(timer);
+    }),
+    new Promise<T>((_resolve, reject) => {
+      timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
+    })
+  ]);
+}
+
+async function startServer() {
+  const app = express();
+  app.use(express.json({ limit: '1mb' }));
+
+  const createAiClient = (apiKey: string) =>
+    new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build'
+        }
+      }
+    });
+
+  app.get('/api/health', (_req, res) => {
+    const apiKey = process.env.GEMINI_API_KEY;
+    res.json({
+      ok: true,
+      configured: Boolean(apiKey && apiKey !== 'MY_GEMINI_API_KEY')
+    });
+  });
+
+  // Live SSE streaming chat endpoint
+  app.post('/api/chat/stream', async (req, res) => {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+      res.status(503).json({
+        error: 'Gemini API key is not configured. Add GEMINI_API_KEY in Settings > Secrets to enable AI chat.'
+      });
+      return;
+    }
+
+    const normalized = buildNormalizedMessages(req.body);
+    if (normalized.length === 0) {
+      res.status(400).json({ error: 'Please enter a message before sending.' });
+      return;
+    }
+
+    const systemInstruction = buildSystemInstruction(req.body?.clinicContext);
+    const contents = normalized.map(m => ({
+      role: m.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: m.content.slice(0, 2000) }]
+    }));
+
+    const ai = createAiClient(apiKey);
+
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders?.();
+    res.write(': stream-open\n\n');
+
+    const sendEvent = (payload: Record<string, unknown>) => {
+      if (!res.writableEnded) {
+        res.write(`data: ${JSON.stringify(payload)}\n\n`);
+      }
+    };
+
+    let clientClosed = false;
+    res.on('close', () => {
+      if (!res.writableEnded) {
+        clientClosed = true;
+      }
+    });
+
+    let lastError: unknown = null;
+    for (let i = 0; i < MODEL_CANDIDATES.length; i++) {
+      if (clientClosed) return;
+      const candidate = MODEL_CANDIDATES[i];
+      let emittedAny = false;
+
+      try {
+        const stream = await withTimeout(
+          ai.models.generateContentStream({
+            model: candidate.model,
+            contents,
+            config: {
+              systemInstruction,
+              thinkingConfig: { thinkingLevel: candidate.thinkingLevel },
+              abortSignal: AbortSignal.timeout(candidate.timeoutMs)
+            }
+          }),
+          candidate.timeoutMs,
+          candidate.model
+        );
+
+        for await (const chunk of stream) {
+          if (clientClosed) return;
+          const c = chunk as GenerateContentResponse;
+          const text = c.text;
+          if (text) {
+            emittedAny = true;
+            sendEvent({ delta: text });
+          }
+        }
+
+        if (!emittedAny) {
+          throw new Error('Empty response received from model.');
+        }
+
+        sendEvent({ done: true, model: candidate.model });
+        res.end();
+        return;
+      } catch (err: unknown) {
+        lastError = err;
+        const parsed = parseUpstreamError(err);
+        console.warn(`[chat/stream] attempt ${i + 1} (${candidate.model}) failed:`, parsed.message);
+        if (clientClosed) return;
+        if (emittedAny || !parsed.retryable) {
+          sendEvent({ error: parsed.message });
+          res.end();
+          return;
+        }
+        if (i < MODEL_CANDIDATES.length - 1) {
+          const delayMs = parsed.status === 429 ? 100 : 500 * (i + 1);
+          await new Promise(resolve => setTimeout(resolve, delayMs));
+        }
+      }
+    }
+
+    const parsed = parseUpstreamError(lastError);
+    sendEvent({ error: parsed.message });
+    res.end();
+  });
+
+  // Standard JSON chat endpoint
+  app.post('/api/chat', async (req, res) => {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+      res.status(503).json({
+        error: 'Gemini API key is not configured. Add GEMINI_API_KEY in Settings > Secrets to enable AI chat.'
+      });
+      return;
+    }
+
+    const normalized = buildNormalizedMessages(req.body);
+    if (normalized.length === 0) {
+      res.status(400).json({ error: 'Please enter a message before sending.' });
+      return;
+    }
+
+    const systemInstruction = buildSystemInstruction(req.body?.clinicContext);
+    const contents = normalized.map(m => ({
+      role: m.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: m.content.slice(0, 2000) }]
+    }));
+
+    const ai = createAiClient(apiKey);
+    let lastError: unknown = null;
+
+    for (let i = 0; i < MODEL_CANDIDATES.length; i++) {
+      const candidate = MODEL_CANDIDATES[i];
+      try {
+        const response = await withTimeout(
+          ai.models.generateContent({
+            model: candidate.model,
+            contents,
+            config: {
+              systemInstruction,
+              thinkingConfig: { thinkingLevel: candidate.thinkingLevel },
+              abortSignal: AbortSignal.timeout(candidate.timeoutMs)
+            }
+          }),
+          candidate.timeoutMs,
+          candidate.model
+        );
+
+        const reply = (response.text || '').trim();
+        if (!reply) {
+          throw new Error('Empty response received from Gemini.');
+        }
+
+        res.json({ reply, model: candidate.model });
+        return;
+      } catch (err: unknown) {
+        lastError = err;
+        const parsed = parseUpstreamError(err);
+        console.warn(`[chat] attempt ${i + 1} (${candidate.model}) failed:`, parsed.message);
+        if (!parsed.retryable) {
+          res.status(parsed.status).json({ error: parsed.message });
+          return;
+        }
+        if (i < MODEL_CANDIDATES.length - 1) {
+          const delayMs = parsed.status === 429 ? 100 : 500 * (i + 1);
+          await new Promise(resolve => setTimeout(resolve, delayMs));
+        }
+      }
+    }
+
+    const parsed = parseUpstreamError(lastError);
+    res.status(parsed.status).json({ error: parsed.message });
+  });
+
+  if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa'
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distPath = path.resolve(__dirname, 'dist');
+    app.use(express.static(distPath));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.join(distPath, 'index.html'));
+    });
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`EyeClinic server running on http://0.0.0.0:${PORT}`);
+  });
+}
+
+startServer().catch(err => {
+  console.error('Failed to start EyeClinic server:', err);
+  process.exit(1);
+});

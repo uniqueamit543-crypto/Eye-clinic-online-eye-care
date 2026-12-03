@@ -1,6 +1,7 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { SafeImage } from '../common/SafeImage';
+import { EyeCareChatbot } from '../assistant/EyeCareChatbot';
 import { ArrowRight, Calendar, ShoppingBag, Heart } from 'lucide-react';
 import { ShiftType } from '../../types';
 
@@ -16,7 +17,8 @@ export const HomeView: React.FC = () => {
     setActiveView,
     setSelectedProduct,
     wishlist,
-    toggleWishlist
+    toggleWishlist,
+    currentRole
   } = useApp();
 
   const shiftSummaries: { shift: ShiftType; hours: string }[] = [
@@ -76,8 +78,8 @@ export const HomeView: React.FC = () => {
       </div>
 
       {/* Flat 4-Column Summary Strip */}
-      <div className="bg-white border border-slate-200 rounded-lg grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
-        <div className="p-4 sm:p-5">
+      <div className="bg-white border border-slate-200 rounded-lg grid grid-cols-2 lg:grid-cols-4">
+        <div className="p-4 sm:p-5 border-b border-r lg:border-b-0 border-slate-200">
           <p className="text-xs font-medium text-slate-500">Open Slots Today</p>
           <p className="text-2xl font-semibold text-slate-900 font-mono tabular-nums mt-1">
             {totalOpenSlots}
@@ -85,7 +87,7 @@ export const HomeView: React.FC = () => {
           <p className="text-xs text-slate-400 mt-1">Across 3 clinic shifts</p>
         </div>
 
-        <div className="p-4 sm:p-5">
+        <div className="p-4 sm:p-5 border-b lg:border-b-0 lg:border-r border-slate-200">
           <p className="text-xs font-medium text-slate-500">Appointments</p>
           <p className="text-2xl font-semibold text-slate-900 font-mono tabular-nums mt-1">
             {appointments.length}
@@ -93,7 +95,7 @@ export const HomeView: React.FC = () => {
           <p className="text-xs text-slate-400 mt-1">Total scheduled & completed</p>
         </div>
 
-        <div className="p-4 sm:p-5">
+        <div className="p-4 sm:p-5 border-r border-slate-200">
           <p className="text-xs font-medium text-slate-500">Digital Prescriptions</p>
           <p className="text-2xl font-semibold text-slate-900 font-mono tabular-nums mt-1">
             {prescriptions.length}
@@ -127,7 +129,33 @@ export const HomeView: React.FC = () => {
               </button>
             </div>
 
-            <div className="overflow-x-auto">
+            {/* Android Mobile Stacked List */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {shiftSummaries.map(row => {
+                const stats = getShiftStats(row.shift);
+                return (
+                  <div key={row.shift} className="p-4 flex items-center justify-between gap-3">
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="text-sm font-semibold text-slate-900">
+                        {row.shift} · <span className="font-mono text-xs font-normal text-slate-500">{row.hours}</span>
+                      </p>
+                      <p className="text-xs text-slate-600 truncate">
+                        {stats.doctor?.name} · {stats.open}/{stats.totalCap} open
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => setActiveView('appointments')}
+                      className="px-3 min-h-[38px] rounded-md border border-slate-200 hover:border-teal-700 text-xs font-semibold text-teal-700 shrink-0 cursor-pointer"
+                    >
+                      Book
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Tablet & Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-500">
@@ -170,15 +198,27 @@ export const HomeView: React.FC = () => {
             </div>
           </div>
 
-          {/* Recent Appointments Table */}
+          {/* Recent Appointments */}
           <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-4">
               <h2 className="text-sm font-semibold text-slate-900">Recent Appointments</h2>
               <button
-                onClick={() => setActiveView('patient-portal')}
+                onClick={() =>
+                  setActiveView(
+                    currentRole === 'doctor'
+                      ? 'doctor-portal'
+                      : currentRole === 'admin'
+                      ? 'admin-panel'
+                      : 'patient-portal'
+                  )
+                }
                 className="text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer whitespace-nowrap"
               >
-                View My Records
+                {currentRole === 'doctor'
+                  ? 'Open Queue'
+                  : currentRole === 'admin'
+                  ? 'Manage All'
+                  : 'View My Records'}
               </button>
             </div>
 
@@ -193,34 +233,55 @@ export const HomeView: React.FC = () => {
                 </button>
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-500">
-                      <th className="py-2.5 px-5">Patient</th>
-                      <th className="py-2.5 px-4">Service</th>
-                      <th className="py-2.5 px-4">Date & Slot</th>
-                      <th className="py-2.5 px-4">Doctor</th>
-                      <th className="py-2.5 px-5 text-right">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 text-xs">
-                    {appointments.slice(0, 5).map(apt => (
-                      <tr key={apt.id} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="py-3 px-5 font-medium text-slate-900">{apt.patientName}</td>
-                        <td className="py-3 px-4 text-slate-600">{apt.serviceType}</td>
-                        <td className="py-3 px-4 font-mono tabular-nums text-slate-600">
-                          {apt.date} · {apt.timeSlot}
-                        </td>
-                        <td className="py-3 px-4 text-slate-600">{apt.doctorName}</td>
-                        <td className={`py-3 px-5 text-right font-semibold capitalize ${statusTextClass(apt.status)}`}>
+              <>
+                {/* Android Mobile Stacked List */}
+                <div className="md:hidden divide-y divide-slate-100">
+                  {appointments.slice(0, 5).map(apt => (
+                    <div key={apt.id} className="p-4 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-semibold text-slate-900 truncate">{apt.patientName}</span>
+                        <span className={`text-xs font-semibold capitalize shrink-0 ${statusTextClass(apt.status)}`}>
                           {apt.status}
-                        </td>
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600">{apt.serviceType}</p>
+                      <p className="text-[11px] font-mono tabular-nums text-slate-500">
+                        {apt.date} · {apt.timeSlot} · {apt.doctorName}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Tablet & Desktop Table */}
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-500">
+                        <th className="py-2.5 px-5">Patient</th>
+                        <th className="py-2.5 px-4">Service</th>
+                        <th className="py-2.5 px-4">Date & Slot</th>
+                        <th className="py-2.5 px-4">Doctor</th>
+                        <th className="py-2.5 px-5 text-right">Status</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-xs">
+                      {appointments.slice(0, 5).map(apt => (
+                        <tr key={apt.id} className="hover:bg-slate-50/80 transition-colors">
+                          <td className="py-3 px-5 font-medium text-slate-900">{apt.patientName}</td>
+                          <td className="py-3 px-4 text-slate-600">{apt.serviceType}</td>
+                          <td className="py-3 px-4 font-mono tabular-nums text-slate-600">
+                            {apt.date} · {apt.timeSlot}
+                          </td>
+                          <td className="py-3 px-4 text-slate-600">{apt.doctorName}</td>
+                          <td className={`py-3 px-5 text-right font-semibold capitalize ${statusTextClass(apt.status)}`}>
+                            {apt.status}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
         </div>
@@ -342,6 +403,9 @@ export const HomeView: React.FC = () => {
           })}
         </div>
       </div>
+
+      {/* AI Chatbot Section */}
+      <EyeCareChatbot compact />
     </div>
   );
 };

@@ -98,7 +98,7 @@ export const ProductCatalog: React.FC = () => {
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3 py-1.5 rounded text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                className={`px-3 min-h-[36px] rounded text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   selectedCategory === cat
                     ? 'bg-white text-slate-900 shadow-xs font-semibold'
                     : 'text-slate-600 hover:text-slate-900'
@@ -117,7 +117,7 @@ export const ProductCatalog: React.FC = () => {
               placeholder="Search brand, model, or material..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-md border border-slate-300 focus:border-teal-700 outline-hidden bg-white"
+              className="w-full pl-8 pr-3 min-h-[38px] text-xs rounded-md border border-slate-300 focus:border-teal-700 outline-hidden bg-white"
             />
           </div>
         </div>
@@ -199,7 +199,7 @@ export const ProductCatalog: React.FC = () => {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {filteredProducts.map(product => {
             const isWishlisted = wishlist.includes(product.id);
             const discountPercent = Math.round(

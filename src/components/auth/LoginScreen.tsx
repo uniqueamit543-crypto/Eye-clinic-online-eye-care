@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 
 export const LoginScreen: React.FC = () => {
-  const { accounts, login, registerAccount, signInWithGoogle } = useApp();
+  const { login, registerAccount, signInWithGoogle } = useApp();
 
   const [selectedRole, setSelectedRole] = useState<Role>('patient');
   const [patientMode, setPatientMode] = useState<'signin' | 'register'>('signin');
@@ -117,11 +117,10 @@ export const LoginScreen: React.FC = () => {
     }
   };
 
-  const roleAccounts = accounts.filter(a => a.role === selectedRole);
   const currentConfig = roleConfig[selectedRole];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col justify-center py-8 px-4">
+    <div className="min-h-screen bg-[#f7f7f5] text-slate-900 flex flex-col justify-center py-8 px-4">
       <div className="w-full max-w-md mx-auto space-y-5">
         {/* Clinic Identity Header */}
         <div className="text-center">
@@ -142,7 +141,7 @@ export const LoginScreen: React.FC = () => {
                   key={role}
                   type="button"
                   onClick={() => handleRoleChange(role)}
-                  className={`py-3 px-2 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
+                  className={`min-h-[44px] py-3 px-2 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
                     active
                       ? 'bg-white border-teal-700 text-teal-800'
                       : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
@@ -389,40 +388,6 @@ export const LoginScreen: React.FC = () => {
                 )}
               </form>
             )}
-          </div>
-
-          {/* Portal Accounts Directory (Quick Fill for Selected Role) */}
-          <div className="bg-slate-50 border-t border-slate-200 px-6 py-4">
-            <p className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-2">
-              {currentConfig.label} Login Accounts
-            </p>
-            <div className="space-y-1.5">
-              {roleAccounts.map(acc => (
-                <div
-                  key={acc.id}
-                  className="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-md px-3 py-2 text-xs"
-                >
-                  <div className="min-w-0">
-                    <p className="font-semibold text-slate-800 truncate">{acc.name}</p>
-                    <p className="text-[11px] text-slate-500 font-mono truncate">
-                      ID: {acc.loginId} · Pass: {acc.password}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPatientMode('signin');
-                      setLoginId(acc.loginId);
-                      setPassword(acc.password);
-                      setError('');
-                    }}
-                    className="px-2.5 py-1 rounded border border-slate-300 bg-slate-50 hover:bg-slate-100 text-[11px] font-semibold text-slate-700 shrink-0 cursor-pointer"
-                  >
-                    Use
-                  </button>
-                </div>
-              ))}
-            </div>
           </div>
         </div>
 

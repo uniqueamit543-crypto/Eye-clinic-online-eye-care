@@ -199,10 +199,10 @@ export const PatientDashboard: React.FC = () => {
       )}
 
       {/* Segmented Tabs */}
-      <div className="inline-flex items-center gap-1 p-1 bg-slate-200/70 rounded-md">
+      <div className="flex items-center gap-1 overflow-x-auto p-1 bg-slate-200/70 rounded-md w-full sm:w-fit">
         <button
           onClick={() => setActiveTab('prescriptions')}
-          className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+          className={`flex items-center gap-1.5 px-3.5 min-h-[38px] rounded text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === 'prescriptions' ? 'bg-white text-slate-900 shadow-xs font-semibold' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
@@ -212,7 +212,7 @@ export const PatientDashboard: React.FC = () => {
 
         <button
           onClick={() => setActiveTab('appointments')}
-          className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+          className={`flex items-center gap-1.5 px-3.5 min-h-[38px] rounded text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === 'appointments' ? 'bg-white text-slate-900 shadow-xs font-semibold' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
@@ -222,7 +222,7 @@ export const PatientDashboard: React.FC = () => {
 
         <button
           onClick={() => setActiveTab('orders')}
-          className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+          className={`flex items-center gap-1.5 px-3.5 min-h-[38px] rounded text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === 'orders' ? 'bg-white text-slate-900 shadow-xs font-semibold' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
@@ -389,7 +389,7 @@ export const PatientDashboard: React.FC = () => {
                 </div>
 
                 {/* Progress Steps */}
-                <div className="grid grid-cols-5 gap-2 text-center text-xs">
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs">
                   {['Confirmed', 'Lens Glazing', 'Quality Check', 'Dispatched', 'Delivered'].map((step, idx) => {
                     const steps = ['Confirmed', 'Lens Glazing', 'Quality Check', 'Dispatched', 'Delivered'];
                     const currentIdx = steps.indexOf(order.orderStatus);
